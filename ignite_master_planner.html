@@ -1,0 +1,2380 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>IGNITE Master Planner</title>
+  <!-- 100% Embedded CSS - Zero External Dependencies for Reliable SharePoint Rendering -->
+  <style>
+    :root {
+      --navy-900: #0f172a;
+      --navy-800: #1e293b;
+      --blue-700: #1d4ed8;
+      --blue-800: #1e40af;
+      --blue-50: #eff6ff;
+      --blue-200: #bfdbfe;
+      --emerald-700: #047857;
+      --emerald-50: #ecfdf5;
+      --emerald-200: #a7f3d0;
+      --amber-700: #b45309;
+      --amber-50: #fffbeb;
+      --amber-200: #fde68a;
+      --slate-50: #f8fafc;
+      --slate-100: #f1f5f9;
+      --slate-200: #e2e8f0;
+      --slate-300: #cbd5e1;
+      --slate-500: #64748b;
+      --slate-700: #334155;
+      --white: #ffffff;
+      --radius-sm: 6px;
+      --radius-md: 10px;
+      --radius-lg: 14px;
+      --shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.06);
+      --shadow-md: 0 4px 14px rgba(15, 23, 42, 0.08);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background-color: var(--slate-100);
+      color: var(--navy-900);
+      line-height: 1.5;
+      padding: 16px;
+    }
+
+    .app-container {
+      max-width: 1440px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    /* Header */
+    .app-header {
+      background: linear-gradient(135deg, var(--navy-900) 0%, var(--navy-800) 55%, var(--blue-700) 100%);
+      color: var(--white);
+      padding: 24px 28px;
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-md);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 16px;
+    }
+
+    .header-left h1 {
+      font-size: 1.8rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      margin-bottom: 4px;
+    }
+
+    .header-left p {
+      font-size: 0.95rem;
+      color: var(--slate-300);
+    }
+
+    .header-badges {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .badge {
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      background-color: rgba(255, 255, 255, 0.14);
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      color: #e0e7ff;
+    }
+
+    /* Workspace Layout */
+    .main-grid {
+      display: grid;
+      grid-template-columns: 510px 1fr;
+      gap: 22px;
+      align-items: start;
+    }
+
+    @media (max-width: 1120px) {
+      .main-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    /* Cards */
+    .card {
+      background-color: var(--white);
+      border: 1px solid var(--slate-200);
+      border-radius: var(--radius-md);
+      padding: 20px;
+      box-shadow: var(--shadow-sm);
+      margin-bottom: 18px;
+    }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding-bottom: 12px;
+      margin-bottom: 16px;
+      border-bottom: 1px solid var(--slate-200);
+    }
+
+    .card-header-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .step-badge {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      background-color: var(--blue-50);
+      color: var(--blue-700);
+      border: 1px solid var(--blue-200);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.8rem;
+      font-weight: 800;
+      flex-shrink: 0;
+    }
+
+    .card-header h2 {
+      font-size: 1.02rem;
+      font-weight: 700;
+      color: var(--navy-900);
+    }
+
+    /* Form Controls */
+    .form-group {
+      margin-bottom: 14px;
+    }
+
+    .form-group:last-child {
+      margin-bottom: 0;
+    }
+
+    .form-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    @media (max-width: 560px) {
+      .form-row {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    label {
+      display: block;
+      font-size: 0.76rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      color: var(--slate-700);
+      margin-bottom: 5px;
+    }
+
+    .hint-text {
+      font-weight: 500;
+      text-transform: none;
+      color: var(--slate-500);
+      font-size: 0.74rem;
+    }
+
+    select,
+    input[type="text"],
+    textarea {
+      width: 100%;
+      padding: 9px 12px;
+      font-size: 0.87rem;
+      color: var(--navy-900);
+      background-color: var(--slate-50);
+      border: 1px solid var(--slate-300);
+      border-radius: var(--radius-sm);
+      outline: none;
+      transition: all 0.15s ease;
+    }
+
+    select:focus,
+    input[type="text"]:focus,
+    textarea:focus {
+      background-color: var(--white);
+      border-color: var(--blue-700);
+      box-shadow: 0 0 0 3px rgba(29, 78, 216, 0.12);
+    }
+
+    textarea {
+      resize: vertical;
+    }
+
+    .info-strip {
+      margin-top: 8px;
+      padding: 8px 12px;
+      background-color: var(--blue-50);
+      border: 1px solid var(--blue-200);
+      border-radius: var(--radius-sm);
+      font-size: 0.78rem;
+      color: var(--blue-800);
+      font-weight: 600;
+    }
+
+    .band-tag {
+      margin-top: 6px;
+      font-size: 0.76rem;
+      color: var(--emerald-700);
+      font-weight: 700;
+    }
+
+    /* GaDOE Math Frameworks Panel */
+    .math-hub-card {
+      border: 1px solid var(--blue-200);
+      background-color: #fafcff;
+    }
+
+    .math-hub-highlight {
+      border: 2px solid var(--blue-700);
+      box-shadow: 0 4px 12px rgba(29, 78, 216, 0.08);
+    }
+
+    .mp-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 6px;
+      margin-top: 8px;
+    }
+
+    .mp-checkbox-label {
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+      padding: 7px 10px;
+      background-color: var(--white);
+      border: 1px solid var(--slate-200);
+      border-radius: var(--radius-sm);
+      font-size: 0.8rem;
+      font-weight: 500;
+      text-transform: none;
+      letter-spacing: 0;
+      color: var(--navy-900);
+      cursor: pointer;
+    }
+
+    .mp-checkbox-label:hover {
+      background-color: var(--blue-50);
+      border-color: var(--blue-200);
+    }
+
+    .mp-checkbox-label input[type="checkbox"] {
+      margin-top: 3px;
+      accent-color: var(--blue-700);
+    }
+
+    .framework-summary-box {
+      background-color: var(--white);
+      border: 1px solid var(--slate-200);
+      border-radius: var(--radius-sm);
+      padding: 10px 12px;
+      margin-top: 10px;
+      font-size: 0.79rem;
+      color: var(--slate-700);
+    }
+
+    .framework-summary-box strong {
+      color: var(--navy-900);
+      display: block;
+      margin-bottom: 3px;
+    }
+
+    .resource-links-row {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    .resource-link-btn {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 9px 12px;
+      background-color: var(--emerald-50);
+      border: 1px solid var(--emerald-200);
+      border-radius: var(--radius-sm);
+      color: var(--emerald-700);
+      text-decoration: none;
+      font-size: 0.8rem;
+      font-weight: 700;
+      transition: background-color 0.15s ease;
+    }
+
+    .resource-link-btn:hover {
+      background-color: #d1fae5;
+    }
+
+    /* Output Area */
+    .output-panel {
+      background-color: var(--white);
+      border: 1px solid var(--slate-200);
+      border-radius: var(--radius-md);
+      padding: 20px;
+      box-shadow: var(--shadow-sm);
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .toolbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid var(--slate-200);
+    }
+
+    .tab-switcher {
+      display: inline-flex;
+      background-color: var(--slate-200);
+      padding: 4px;
+      border-radius: var(--radius-sm);
+      gap: 4px;
+    }
+
+    .tab-btn {
+      border: none;
+      background: transparent;
+      padding: 8px 16px;
+      font-size: 0.84rem;
+      font-weight: 700;
+      color: var(--slate-700);
+      border-radius: 4px;
+      cursor: pointer;
+    }
+
+    .tab-btn.active {
+      background-color: var(--white);
+      color: var(--blue-700);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 9px 14px;
+      font-size: 0.82rem;
+      font-weight: 700;
+      border-radius: var(--radius-sm);
+      border: 1px solid transparent;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      text-decoration: none;
+    }
+
+    .btn-primary {
+      background-color: var(--blue-700);
+      color: var(--white);
+    }
+
+    .btn-primary:hover {
+      background-color: var(--blue-800);
+    }
+
+    .btn-secondary {
+      background-color: var(--white);
+      color: var(--navy-900);
+      border-color: var(--slate-300);
+    }
+
+    .btn-secondary:hover {
+      background-color: var(--slate-50);
+    }
+
+    .btn-dark {
+      background-color: var(--navy-800);
+      color: var(--white);
+    }
+
+    .btn-dark:hover {
+      background-color: var(--navy-900);
+    }
+
+    .btn-reset {
+      background: transparent;
+      border: none;
+      color: var(--slate-500);
+      font-size: 0.8rem;
+      font-weight: 600;
+      text-decoration: underline;
+      cursor: pointer;
+    }
+
+    .btn-reset:hover {
+      color: #dc2626;
+    }
+
+    .reminder-box {
+      background-color: var(--amber-50);
+      border: 1px solid var(--amber-200);
+      border-left: 4px solid var(--amber-700);
+      padding: 11px 14px;
+      border-radius: var(--radius-sm);
+      font-size: 0.82rem;
+      color: #78350f;
+    }
+
+    /* Lesson Plan Viewer */
+    .plan-viewer {
+      background-color: var(--white);
+      border: 1px solid var(--slate-200);
+      border-radius: var(--radius-sm);
+      padding: 24px;
+      max-height: 820px;
+      overflow-y: auto;
+    }
+
+    .plan-title {
+      font-size: 1.38rem;
+      font-weight: 800;
+      color: var(--navy-900);
+      margin-bottom: 8px;
+    }
+
+    .meta-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      background-color: var(--blue-50);
+      border: 1px solid var(--blue-200);
+      padding: 10px 14px;
+      border-radius: var(--radius-sm);
+      font-size: 0.83rem;
+      font-weight: 700;
+      color: var(--blue-800);
+      margin-bottom: 16px;
+    }
+
+    /* Learning Targets & Success Criteria Box */
+    .targets-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    @media (max-width: 720px) {
+      .targets-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .target-card {
+      background-color: var(--emerald-50);
+      border: 1px solid var(--emerald-200);
+      border-left: 4px solid var(--emerald-700);
+      padding: 12px 14px;
+      border-radius: var(--radius-sm);
+      font-size: 0.86rem;
+    }
+
+    .target-card h3 {
+      font-size: 0.82rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--emerald-700);
+      margin-bottom: 6px;
+    }
+
+    .target-card ul {
+      padding-left: 18px;
+      margin-top: 4px;
+    }
+
+    .target-card li {
+      margin-bottom: 3px;
+    }
+
+    .math-pedagogy-panel {
+      background-color: var(--slate-50);
+      border: 1px solid var(--slate-200);
+      border-left: 4px solid var(--blue-700);
+      padding: 12px 14px;
+      border-radius: var(--radius-sm);
+      margin-bottom: 18px;
+      font-size: 0.85rem;
+    }
+
+    .math-pedagogy-panel h3 {
+      font-size: 0.84rem;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      color: var(--blue-800);
+      margin-bottom: 6px;
+    }
+
+    .math-pedagogy-panel a {
+      color: var(--blue-700);
+      font-weight: 700;
+      text-decoration: underline;
+    }
+
+    /* Segment Blocks */
+    .segment-block {
+      margin-bottom: 20px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid var(--slate-200);
+    }
+
+    .segment-block:last-child {
+      border-bottom: none;
+      margin-bottom: 0;
+      padding-bottom: 0;
+    }
+
+    .segment-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background-color: var(--slate-100);
+      padding: 8px 12px;
+      border-left: 4px solid var(--navy-800);
+      border-radius: var(--radius-sm);
+      margin-bottom: 10px;
+    }
+
+    .segment-name {
+      font-size: 1rem;
+      font-weight: 800;
+      color: var(--navy-900);
+    }
+
+    .segment-duration {
+      font-size: 0.76rem;
+      font-weight: 700;
+      color: var(--blue-700);
+      background-color: var(--blue-50);
+      padding: 2px 8px;
+      border-radius: 12px;
+    }
+
+    .tmvp-bar {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      background-color: var(--emerald-50);
+      border: 1px solid var(--emerald-200);
+      padding: 8px 10px;
+      border-radius: var(--radius-sm);
+      margin: 8px 0;
+      font-size: 0.79rem;
+    }
+
+    @media (max-width: 640px) {
+      .tmvp-bar {
+        grid-template-columns: 1fr 1fr;
+      }
+    }
+
+    .tmvp-bar strong {
+      display: block;
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      color: var(--emerald-700);
+    }
+
+    .script-box {
+      background-color: var(--slate-50);
+      border-left: 3px solid var(--slate-500);
+      padding: 10px 14px;
+      margin: 8px 0;
+      font-size: 0.89rem;
+      color: var(--slate-700);
+    }
+
+    .at-stems-card {
+      background-color: var(--blue-50);
+      border: 1px solid var(--blue-200);
+      padding: 10px 14px;
+      border-radius: var(--radius-sm);
+      margin: 8px 0;
+      font-size: 0.85rem;
+    }
+
+    .at-stems-card ul {
+      padding-left: 18px;
+      margin-top: 5px;
+    }
+
+    .roster-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 8px;
+      font-size: 0.84rem;
+    }
+
+    .roster-table th,
+    .roster-table td {
+      border: 1px solid var(--slate-300);
+      padding: 8px 11px;
+      text-align: left;
+      vertical-align: top;
+    }
+
+    .roster-table th {
+      background-color: var(--slate-100);
+      font-weight: 700;
+    }
+
+    /* AI Prompt Box */
+    .prompt-textarea {
+      width: 100%;
+      height: 740px;
+      background-color: var(--navy-900);
+      color: #34d399;
+      font-family: "Courier New", Courier, monospace;
+      font-size: 0.83rem;
+      line-height: 1.55;
+      padding: 16px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--navy-800);
+      resize: vertical;
+    }
+
+    /* Footer Launch Bar */
+    .footer-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding-top: 12px;
+      border-top: 1px solid var(--slate-200);
+    }
+
+    .launch-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .launch-label {
+      font-size: 0.76rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      color: var(--slate-500);
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      background-color: var(--navy-900);
+      color: var(--white);
+      padding: 12px 20px;
+      border-radius: var(--radius-sm);
+      font-size: 0.86rem;
+      font-weight: 700;
+      box-shadow: 0 10px 25px rgba(15, 23, 42, 0.25);
+      display: none;
+      z-index: 9999;
+    }
+  </style>
+</head>
+<body>
+
+<div class="app-container">
+
+  <!-- Header -->
+  <header class="app-header">
+    <div class="header-left">
+      <h1>IGNITE Master Planner</h1>
+      <p>UDL 3.0, Georgia Standards &amp; Accountable Talk Lesson Architect</p>
+    </div>
+    <div class="header-badges">
+      <span class="badge">Georgia K-12 &amp; GSE Standards</span>
+      <span class="badge">GaDOE Frameworks Integrated</span>
+      <span class="badge">SharePoint Standalone</span>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <div class="main-grid">
+
+    <!-- Left Sidebar: Cascading Selectors & Context -->
+    <aside>
+      <!-- Card 1: Grade, Content, Standard & Expectation/Iteration -->
+      <section class="card">
+        <div class="card-header">
+          <div class="card-header-left">
+            <span class="step-badge">1</span>
+            <h2>Grade, Content, Standard &amp; Expectation</h2>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <!-- Grade Level Dropdown starting at Kindergarten -->
+          <div class="form-group">
+            <label for="gradeLevel">Grade Level</label>
+            <select id="gradeLevel" onchange="handleGradeOrContentChange()">
+              <option value="Kindergarten" selected>Kindergarten</option>
+              <option value="1st Grade">1st Grade</option>
+              <option value="2nd Grade">2nd Grade</option>
+              <option value="3rd Grade">3rd Grade</option>
+              <option value="4th Grade">4th Grade</option>
+              <option value="5th Grade">5th Grade</option>
+              <option value="6th Grade">6th Grade</option>
+              <option value="7th Grade">7th Grade</option>
+              <option value="8th Grade">8th Grade</option>
+              <option value="9th Grade">9th Grade</option>
+              <option value="10th Grade">10th Grade</option>
+              <option value="11th Grade">11th Grade</option>
+              <option value="12th Grade">12th Grade</option>
+            </select>
+          </div>
+
+          <!-- Single-Line Content Area Dropdown -->
+          <div class="form-group">
+            <label for="contentArea">Content Area</label>
+            <select id="contentArea" onchange="handleGradeOrContentChange()">
+              <option value="Mathematics" selected>Mathematics</option>
+              <option value="English Language Arts (ELA)">English Language Arts (ELA)</option>
+              <option value="Science">Science</option>
+              <option value="Social Studies">Social Studies</option>
+              <option value="Physical Education (PE)">Physical Education (PE)</option>
+              <option value="Health Education">Health Education</option>
+              <option value="Fine Arts">Fine Arts</option>
+              <option value="Computer Science / Technology">Computer Science / Technology</option>
+              <option value="World Languages">World Languages</option>
+              <option value="CTAE">CTAE</option>
+            </select>
+          </div>
+        </div>
+
+        <div id="bandDisplay" class="band-tag">
+          Accountable Talk Band: Primary (Grades K–2)
+        </div>
+
+        <!-- Cascading Georgia Standards Dropdown -->
+        <div class="form-group" style="margin-top: 12px;">
+          <label for="standardSelect">Georgia Standard <span class="hint-text">(Filtered by Grade &amp; Content)</span></label>
+          <select id="standardSelect" onchange="handleStandardChange()">
+            <!-- Populated dynamically -->
+          </select>
+        </div>
+
+        <!-- Custom / Paste Standard Input -->
+        <div class="form-group">
+          <label for="customStandardInput">Selected or Pasted Standard Code &amp; Title <span class="hint-text">(Editable)</span></label>
+          <textarea id="customStandardInput" rows="2" oninput="generateAll()" placeholder="e.g., K.NR.1 - Demonstrate and explain the relationship between numbers and quantities up to 20"></textarea>
+        </div>
+
+        <!-- Cascading Expectations / Subtopics (Iterations) Dropdown -->
+        <div class="form-group">
+          <label for="expectationSelect">Learning Expectation / Subtopic (Iteration)</label>
+          <select id="expectationSelect" onchange="handleExpectationChange()">
+            <!-- Populated dynamically -->
+          </select>
+        </div>
+
+        <!-- Custom / Paste Expectation Input -->
+        <div class="form-group">
+          <label for="customExpectationInput">Selected or Custom Expectation / Subtopic <span class="hint-text">(Editable)</span></label>
+          <textarea id="customExpectationInput" rows="2" oninput="generateAll()" placeholder="e.g., K.NR.1.1 Count up to 20 objects in a variety of structured arrangements"></textarea>
+          <div id="gaRuleBanner" class="info-strip">
+            Alignment Rule: Uses Georgia's K-12 Mathematics Standards.
+          </div>
+        </div>
+      </section>
+
+      <!-- Card 2: GaDOE Mathematics Frameworks & Resource Hub -->
+      <section id="mathHubCard" class="card math-hub-card math-hub-highlight">
+        <div class="card-header">
+          <div class="card-header-left">
+            <span class="step-badge">2</span>
+            <h2>GaDOE Math Frameworks &amp; Pedagogy Hub</h2>
+          </div>
+          <button type="button" class="btn btn-secondary" style="padding: 4px 10px; font-size: 0.74rem;" onclick="toggleMathHub()">Toggle Panel</button>
+        </div>
+
+        <div id="mathHubBody">
+          <div class="form-group">
+            <label>Select Target Standards for Mathematical Practice (MP.1 – MP.8)</label>
+            <div class="mp-grid">
+              <label class="mp-checkbox-label"><input type="checkbox" class="mp-check" value="MP.1 Make sense of problems and persevere in solving them." checked onchange="generateAll()"> <span><strong>MP.1</strong> Make sense of problems and persevere in solving them.</span></label>
+              <label class="mp-checkbox-label"><input type="checkbox" class="mp-check" value="MP.2 Reason abstractly and quantitatively." onchange="generateAll()"> <span><strong>MP.2</strong> Reason abstractly and quantitatively.</span></label>
+              <label class="mp-checkbox-label"><input type="checkbox" class="mp-check" value="MP.3 Construct viable arguments and critique the reasoning of others." checked onchange="generateAll()"> <span><strong>MP.3</strong> Construct viable arguments and critique the reasoning of others.</span></label>
+              <label class="mp-checkbox-label"><input type="checkbox" class="mp-check" value="MP.4 Model with mathematics." checked onchange="generateAll()"> <span><strong>MP.4</strong> Model with mathematics.</span></label>
+              <label class="mp-checkbox-label"><input type="checkbox" class="mp-check" value="MP.5 Use appropriate tools strategically." onchange="generateAll()"> <span><strong>MP.5</strong> Use appropriate tools strategically.</span></label>
+              <label class="mp-checkbox-label"><input type="checkbox" class="mp-check" value="MP.6 Attend to precision." onchange="generateAll()"> <span><strong>MP.6</strong> Attend to precision.</span></label>
+              <label class="mp-checkbox-label"><input type="checkbox" class="mp-check" value="MP.7 Look for and make use of structure." onchange="generateAll()"> <span><strong>MP.7</strong> Look for and make use of structure.</span></label>
+              <label class="mp-checkbox-label"><input type="checkbox" class="mp-check" value="MP.8 Look for and express regularity in repeated reasoning." onchange="generateAll()"> <span><strong>MP.8</strong> Look for and express regularity in repeated reasoning.</span></label>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="mathFrameworkFocus">Primary GaDOE Reasoning / Modeling Cycle Focus</label>
+            <select id="mathFrameworkFocus" onchange="generateAll()">
+              <option value="Both Frameworks (Mathematical Modeling & Statistical Reasoning)" selected>Integrate Both Frameworks (Modeling &amp; Statistical Reasoning)</option>
+              <option value="Mathematical Modeling Framework (5-Step Cycle)">Mathematical Modeling Framework (5-Step Cycle)</option>
+              <option value="Statistical Reasoning Framework (4-Step Cycle)">Statistical Reasoning Framework (4-Step Cycle)</option>
+            </select>
+            <div class="framework-summary-box">
+              <strong>Mathematical Modeling 5-Step Cycle:</strong>
+              Explore real-life situations &rarr; Gather info, make assumptions &amp; define variables &rarr; Create model &amp; arrive at solution &rarr; Analyze &amp; revise models &rarr; Evaluate model &amp; validate conclusions (Critical thinking, Communication, Collaboration, Creative Problem Solving).
+              <strong style="margin-top: 6px;">Statistical Reasoning 4-Step Cycle:</strong>
+              I. Ask (Formulate investigative questions) &rarr; II. Collect &amp; Consider data &rarr; III. Analyze data &rarr; IV. Interpret results.
+            </div>
+          </div>
+
+          <div class="resource-links-row">
+            <a href="https://inspire.gadoe.org/courses/Mathematics" target="_blank" rel="noopener noreferrer" class="resource-link-btn">
+              <span>GaDOE Inspire Mathematics Repository &amp; Student Supports</span>
+              <span>Open ↗</span>
+            </a>
+            <a href="https://www.gpb.org/education" target="_blank" rel="noopener noreferrer" class="resource-link-btn">
+              <span>GPB Education Pedagogy &amp; Content Knowledge Videos</span>
+              <span>Open ↗</span>
+            </a>
+          </div>
+        </div>
+      </section>
+
+      <!-- Card 3: Classroom Roster & Demographics -->
+      <section class="card">
+        <div class="card-header">
+          <div class="card-header-left">
+            <span class="step-badge">3</span>
+            <h2>Classroom Roster &amp; Demographics</h2>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="demoGifted">Gifted / High Academic Readiness</label>
+          <input type="text" id="demoGifted" oninput="generateAll()" placeholder="e.g., 2 students needing deep extension/enrichment">
+        </div>
+
+        <div class="form-group">
+          <label for="demoEF">Executive Functioning / ADHD / Focus Support</label>
+          <input type="text" id="demoEF" oninput="generateAll()" placeholder="e.g., 3 students needing task chunking &amp; pacing supports">
+        </div>
+
+        <div class="form-group">
+          <label for="demoEL">Multilingual / English Learners</label>
+          <input type="text" id="demoEL" oninput="generateAll()" placeholder="e.g., 4 students at WIDA Levels 1-3 needing language/visual ramps">
+        </div>
+
+        <div class="form-group">
+          <label for="demoIEP">Students with Learning Differences / IEPs / 504s</label>
+          <input type="text" id="demoIEP" oninput="generateAll()" placeholder="e.g., 2 students with dysgraphia/reading barriers on IEPs/504s">
+        </div>
+
+        <div class="form-group">
+          <label for="demoGenEd">General Education / Benchmark Learners</label>
+          <input type="text" id="demoGenEd" oninput="generateAll()" placeholder="e.g., 14 students">
+        </div>
+
+        <div class="form-group">
+          <label for="demoOther">Other Classroom Context</label>
+          <input type="text" id="demoOther" oninput="generateAll()" placeholder="e.g., Urban setting, predominantly Black students, co-taught classroom">
+        </div>
+      </section>
+    </aside>
+
+    <!-- Right Column: Output Tabs & Live Plan -->
+    <main class="output-panel">
+      <div class="toolbar">
+        <div class="tab-switcher">
+          <button type="button" id="tabPlanBtn" class="tab-btn active" onclick="switchTab('plan')">Full Scripted Lesson Plan</button>
+          <button type="button" id="tabPromptBtn" class="tab-btn" onclick="switchTab('prompt')">AI Co-Planning Prompt</button>
+        </div>
+
+        <div class="btn-row">
+          <button type="button" id="copyPrimaryBtn" class="btn btn-primary" onclick="copyCurrentOutput()">Copy Lesson Plan</button>
+          <button type="button" class="btn btn-secondary" onclick="downloadAspx()">Download .ASPX (for SharePoint)</button>
+          <button type="button" class="btn btn-secondary" onclick="downloadTxt()">Download .TXT</button>
+        </div>
+      </div>
+
+      <div class="reminder-box">
+        <strong>Co-Planning Upload Note:</strong> When pasting the <strong>AI Co-Planning Prompt</strong> into ChatGPT, Claude, or Copilot, remember to attach any task sheets, student work samples, or ILPs. The prompt explicitly instructs the AI to check for your uploads before generating.
+      </div>
+
+      <!-- Tab 1: Full Scripted Lesson Plan -->
+      <div id="planView" class="plan-viewer">
+        <!-- Dynamically rendered -->
+      </div>
+
+      <!-- Tab 2: AI Co-Planning Prompt -->
+      <div id="promptView" style="display: none;">
+        <textarea id="promptOutput" class="prompt-textarea" readonly></textarea>
+      </div>
+
+      <!-- Footer Launchers -->
+      <div class="footer-bar">
+        <div class="launch-group">
+          <span class="launch-label">Copy Prompt &amp; Launch AI:</span>
+          <button type="button" class="btn btn-dark" onclick="launchAI('chatgpt')">ChatGPT ↗</button>
+          <button type="button" class="btn btn-dark" onclick="launchAI('claude')">Claude ↗</button>
+          <button type="button" class="btn btn-dark" onclick="launchAI('copilot')">Copilot ↗</button>
+        </div>
+        <button type="button" class="btn-reset" onclick="resetForm()">Clear / Reset Form</button>
+      </div>
+    </main>
+
+  </div>
+</div>
+
+<div id="toast" class="toast">Copied to clipboard!</div>
+
+<script>
+  // Georgia Standards Alignment Rules
+  const contentAlignmentRules = {
+    "Mathematics": "Use Georgia's K-12 Mathematics Standards (e.g., K.NR.1, 3.PAR.3, 6.PAR.6, 8.PAR.4, A.FGR.2).",
+    "English Language Arts (ELA)": "Use Georgia's K-12 English Language Arts Standards (e.g., K.R.1, 3.R.1, 6.R.1, 9-10.R.1).",
+    "Science": "Use the Georgia Standards of Excellence (GSE) for Science (e.g., SKE1, S3L1, S6E5, S8P1, SB1).",
+    "Social Studies": "Use the Georgia Standards of Excellence (GSE) for Social Studies (e.g., SSKH1, SS3H1, SS6H1, SS8H1, SSUSH1).",
+    "Physical Education (PE)": "Use the Georgia Standards of Excellence (GSE) for Physical Education.",
+    "Health Education": "Use the Georgia Standards of Excellence (GSE) for Health Education.",
+    "Fine Arts": "Use the Georgia Standards of Excellence (GSE) for Fine Arts.",
+    "Computer Science / Technology": "Use Georgia's K-12 Computer Science Standards / GSE.",
+    "World Languages": "Use the Georgia Standards of Excellence (GSE) for World Languages.",
+    "CTAE": "Use current Georgia CTAE / GSE Standards."
+  };
+
+  // Comprehensive Cascading Database: Grade -> Content Area -> Standards -> Expectations/Iterations
+  const curriculumData = {
+    "Kindergarten": {
+      "Mathematics": [
+        {
+          code: "K.NR.1",
+          title: "K.NR.1 - Demonstrate and explain the relationship between numbers and quantities up to 20; connect counting to cardinality.",
+          expectations: [
+            "K.NR.1.1 Count up to 20 objects in a variety of structured arrangements and up to 10 objects in a scattered arrangement.",
+            "K.NR.1.2 Write numerals 0–20 and represent a number of objects with a written numeral 0–20.",
+            "K.NR.1.3 Given a number from 1–20, identify the number that is one more or one less.",
+            "K.NR.1.4 Identify pennies, nickels, and dimes and know their name and value."
+          ]
+        },
+        {
+          code: "K.NR.4",
+          title: "K.NR.4 - Identify, write, represent, and compare numbers up to 20.",
+          expectations: [
+            "K.NR.4.1 Identify written numerals 0–20 and represent a number of objects with a written numeral.",
+            "K.NR.4.2 Compare two sets of up to 10 objects and identify whether the number of objects in one group is more, less, or equal."
+          ]
+        },
+        {
+          code: "K.MDR.7",
+          title: "K.MDR.7 - Observe, describe, and compare the physical and measurable attributes of objects and analyze graphical displays of data.",
+          expectations: [
+            "K.MDR.7.1 Directly compare, describe, and order common objects, using measurable attributes (length, height, weight, capacity).",
+            "K.MDR.7.2 Classify and sort up to ten objects into categories by an attribute; count the number of objects in each category."
+          ]
+        }
+      ],
+      "English Language Arts (ELA)": [
+        {
+          code: "K.R.1",
+          title: "K.R.1 - Ask and answer questions about key details in a text with prompting and support.",
+          expectations: [
+            "K.R.1.a Ask questions about unknown words and key story events using picture clues.",
+            "K.R.1.b Answer who, what, and where questions by pointing to evidence in illustrations and read-aloud text."
+          ]
+        },
+        {
+          code: "K.F.2",
+          title: "K.F.2 - Demonstrate understanding of spoken words, syllables, and sounds (phonemes).",
+          expectations: [
+            "K.F.2.a Recognize and produce rhyming words in spoken language.",
+            "K.F.2.b Blend and segment onsets and rimes of single-syllable spoken words."
+          ]
+        }
+      ],
+      "Science": [
+        {
+          code: "SKE1",
+          title: "SKE1 - Obtain, evaluate, and communicate observations about time patterns (day to night and objects in the day and night sky).",
+          expectations: [
+            "SKE1.a Ask questions to classify objects according to those seen in the day sky, the night sky, and both.",
+            "SKE1.b Develop a model to communicate the changes that occur in the sky during the day, as day turns into night, and during the night."
+          ]
+        }
+      ],
+      "Social Studies": [
+        {
+          code: "SSKH1",
+          title: "SSKH1 - Identify the national holidays and describe the people and/or events celebrated.",
+          expectations: [
+            "SSKH1.a Describe the significance of Martin Luther King, Jr. Day and Presidents Day.",
+            "SSKH1.b Identify community traditions and symbols associated with national holidays."
+          ]
+        }
+      ]
+    },
+    "1st Grade": {
+      "Mathematics": [
+        {
+          code: "1.NR.2",
+          title: "1.NR.2 - Explain the relationship between addition and subtraction and apply the properties of operations to solve real-life problems within 20.",
+          expectations: [
+            "1.NR.2.1 Use a variety of strategies to solve addition and subtraction problems within 20.",
+            "1.NR.2.2 Use pictures, drawings, and equations to develop an understanding of addition and subtraction within 20.",
+            "1.NR.2.3 Recognize the inverse relationship between subtraction and addition within 20 and use this inverse relationship to solve authentic problems."
+          ]
+        },
+        {
+          code: "1.MDR.6",
+          title: "1.MDR.6 - Use appropriate tools to measure, order, and compare intervals of length and time, as well as denominations of money to solve real-life, mathematical problems and analyze graphical displays of data.",
+          expectations: [
+            "1.MDR.6.1 Estimate, measure, and record lengths of objects using non-standard units.",
+            "1.MDR.6.4 Ask questions and answer them based on gathered information, observations, and appropriate graphical displays to compare up to three categories."
+          ]
+        }
+      ],
+      "English Language Arts (ELA)": [
+        {
+          code: "1.R.2",
+          title: "1.R.2 - Retell stories, including key details, and demonstrate understanding of their central message or lesson.",
+          expectations: [
+            "1.R.2.a Sequence beginning, middle, and ending events using textual details.",
+            "1.R.2.b Identify the central message or lesson learned by the characters."
+          ]
+        }
+      ],
+      "Science": [
+        {
+          code: "S1E1",
+          title: "S1E1 - Obtain, evaluate, and communicate weather data to identify weather patterns.",
+          expectations: [
+            "S1E1.a Represent data in tables and/or graphs to identify and describe different types of weather and the characteristics of each type.",
+            "S1E1.b Ask questions to identify forms of precipitation such as rain, snow, sleet, and hailstones."
+          ]
+        }
+      ],
+      "Social Studies": [
+        {
+          code: "SS1H1",
+          title: "SS1H1 - Read about and describe the life of historical figures in American history.",
+          expectations: [
+            "SS1H1.a Identify the contributions made by Ruby Bridges, George Washington Carver, and Benjamin Franklin.",
+            "SS1H1.b Describe how everyday life of these historical figures is similar to and different from everyday life in the present."
+          ]
+        }
+      ]
+    },
+    "2nd Grade": {
+      "Mathematics": [
+        {
+          code: "2.PAR.4",
+          title: "2.PAR.4 - Identify, describe, extend, and create repeating patterns, growing patterns, and shrinking patterns found in real-life situations.",
+          expectations: [
+            "2.PAR.4.1 Identify, describe, and create a numerical pattern resulting from repeating an operation such as addition and subtraction.",
+            "2.PAR.4.2 Identify, describe, and create growing patterns and shrinking patterns involving addition and subtraction up to 20."
+          ]
+        },
+        {
+          code: "2.NR.2",
+          title: "2.NR.2 - Apply multiple part-whole strategies, properties of operations and place value understanding to solve real-life, mathematical problems involving addition and subtraction within 1,000.",
+          expectations: [
+            "2.NR.2.1 Fluently add and subtract within 20 using a variety of mental, part-whole strategies.",
+            "2.NR.2.3 Solve problems involving the addition and subtraction of two-digit numbers using part-whole strategies."
+          ]
+        }
+      ],
+      "English Language Arts (ELA)": [
+        {
+          code: "2.R.3",
+          title: "2.R.3 - Describe how characters in a story respond to major events and challenges.",
+          expectations: [
+            "2.R.3.a Identify major challenges faced by characters and cite text evidence showing their actions.",
+            "2.R.3.b Compare how two different characters react to the same event."
+          ]
+        }
+      ],
+      "Science": [
+        {
+          code: "S2P1",
+          title: "S2P1 - Obtain, evaluate, and communicate information about the properties of matter and changes that occur in objects.",
+          expectations: [
+            "S2P1.a Ask questions to describe and classify different objects according to their physical properties.",
+            "S2P1.b Construct an explanation for how structures made from small pieces can be disassembled and then rearranged to make new and different structures."
+          ]
+        }
+      ],
+      "Social Studies": [
+        {
+          code: "SS2H1",
+          title: "SS2H1 - Describe the lives and contributions of historical figures in Georgia history.",
+          expectations: [
+            "SS2H1.a Describe the contributions of James Oglethorpe, Tomochichi, Mary Musgrove, Sequoyah, and Jackie Robinson.",
+            "SS2H1.b Explain how each historical figure demonstrated positive citizenship traits."
+          ]
+        }
+      ]
+    },
+    "3rd Grade": {
+      "Mathematics": [
+        {
+          code: "3.PAR.3",
+          title: "3.PAR.3 - Use part-whole strategies to solve real-life, mathematical problems involving multiplication and division with whole numbers within 100.",
+          expectations: [
+            "3.PAR.3.1 Describe, extend, and create numeric patterns related to multiplication.",
+            "3.PAR.3.2 Represent single digit multiplication and division facts using a variety of strategies (equal groups, arrays, area models).",
+            "3.PAR.3.6 Solve practical, relevant problems involving multiplication and division within 100 using part-whole strategies, visual representations, and/or concrete models."
+          ]
+        },
+        {
+          code: "3.NR.4",
+          title: "3.NR.4 - Represent fractions with denominators of 2, 3, 4, 6 and 8 in multiple ways within a framework using visual models.",
+          expectations: [
+            "3.NR.4.1 Describe a unit fraction and explain how multiple copies of a unit fraction form a non-unit fraction.",
+            "3.NR.4.3 Represent fractions, including fractions greater than one, in multiple ways (number lines, area models, set models)."
+          ]
+        }
+      ],
+      "English Language Arts (ELA)": [
+        {
+          code: "3.R.1",
+          title: "3.R.1 - Ask and answer questions to demonstrate understanding of a text, referring explicitly to the text as the basis for the answers.",
+          expectations: [
+            "3.R.1.a Locate and quote explicit sentences in an informational or literary passage to justify answers.",
+            "3.R.1.b Distinguish between explicit text statements and reader inferences."
+          ]
+        }
+      ],
+      "Science": [
+        {
+          code: "S3L1",
+          title: "S3L1 - Obtain, evaluate, and communicate information about the similarities and differences between plants, animals, and habitats found within geographic regions of Georgia.",
+          expectations: [
+            "S3L1.a Ask questions to differentiate between plants, animals, and habitats found within Georgia's geographic regions (Mountains, Piedmont, Coastal Plain, Swamp, Coast).",
+            "S3L1.b Construct an explanation of how external features and adaptations allow organisms to survive in their habitat."
+          ]
+        }
+      ],
+      "Social Studies": [
+        {
+          code: "SS3H1",
+          title: "SS3H1 - Describe early American Indian cultures and their development in North America.",
+          expectations: [
+            "SS3H1.a Locate the regions where American Indians settled in North America: Arctic, Northwest, Southwest, Plains, Northeast, and Southeast.",
+            "SS3H1.b Compare and contrast how American Indians in each region used their environment to obtain food, clothing, and shelter."
+          ]
+        }
+      ]
+    },
+    "4th Grade": {
+      "Mathematics": [
+        {
+          code: "4.NR.4",
+          title: "4.NR.4 - Solve real-life problems involving addition, subtraction, equivalence, and comparison of fractions with denominators of 2, 3, 4, 5, 6, 8, 10, 12, and 100.",
+          expectations: [
+            "4.NR.4.1 Using concrete materials, drawings, and number lines, demonstrate and explain the relationship between equivalent fractions.",
+            "4.NR.4.2 Compare two fractions with the same numerator or the same denominator by reasoning about their size.",
+            "4.NR.4.6 Add and subtract fractions and mixed numbers with like denominators using a variety of tools."
+          ]
+        },
+        {
+          code: "4.MDR.6",
+          title: "4.MDR.6 - Measure time and objects that exist in the world to solve real-life, mathematical problems and analyze graphical displays of data.",
+          expectations: [
+            "4.MDR.6.1 Use the four operations to solve problems involving elapsed time, intervals of time, liquid volumes, distances, and masses of objects.",
+            "4.MDR.6.2 Ask questions and answer them based on gathered information, observations, and appropriate graphical displays to solve problems involving fractions."
+          ]
+        }
+      ],
+      "English Language Arts (ELA)": [
+        {
+          code: "4.R.2",
+          title: "4.R.2 - Determine a theme of a story, drama, or poem from details in the text; summarize the text.",
+          expectations: [
+            "4.R.2.a Identify key character decisions and turning points that reveal the overarching theme.",
+            "4.R.2.b Construct a concise, objective summary of the text without personal opinions."
+          ]
+        }
+      ],
+      "Science": [
+        {
+          code: "S4E3",
+          title: "S4E3 - Obtain, evaluate, and communicate information to demonstrate the water cycle.",
+          expectations: [
+            "S4E3.a Plan and carry out investigations to observe the flow of energy in water as it changes states from solid to liquid to gas.",
+            "S4E3.b Develop models to illustrate multiple pathways water may take during the water cycle (evaporation, condensation, precipitation)."
+          ]
+        }
+      ],
+      "Social Studies": [
+        {
+          code: "SS4H1",
+          title: "SS4H1 - Explain the causes, events, and results of the American Revolution.",
+          expectations: [
+            "SS4H1.a Trace the events that shaped the revolutionary movement in America (French and Indian War, Stamp Act, Boston Tea Party).",
+            "SS4H1.b Describe the influence of key individuals and groups during the American Revolution."
+          ]
+        }
+      ]
+    },
+    "5th Grade": {
+      "Mathematics": [
+        {
+          code: "5.NR.3",
+          title: "5.NR.3 - Describe fractions and perform operations with fractions to solve real-life, mathematical problems using part-whole strategies and visual models.",
+          expectations: [
+            "5.NR.3.1 Explain the meaning of a fraction as division of the numerator by the denominator (a/b = a ÷ b).",
+            "5.NR.3.3 Model and solve problems involving addition and subtraction of fractions and mixed numbers with unlike denominators.",
+            "5.NR.3.4 Model and solve problems involving multiplication of a fraction and a whole number."
+          ]
+        },
+        {
+          code: "5.GSR.8",
+          title: "5.GSR.8 - Examine properties of polygons and rectangular prisms, classify polygons by their properties, and discover volume of right rectangular prisms.",
+          expectations: [
+            "5.GSR.8.3 Investigate volume of right rectangular prisms by packing them with unit cubes without gaps or overlaps.",
+            "5.GSR.8.4 Discover and explain how the volume of a right rectangular prism can be found by multiplying the area of the base times the height."
+          ]
+        }
+      ],
+      "English Language Arts (ELA)": [
+        {
+          code: "5.R.1",
+          title: "5.R.1 - Quote accurately from a text when explaining what the text says explicitly and when drawing inferences from the text.",
+          expectations: [
+            "5.R.1.a Select verbatim quotes with accurate quotation marks to support analytical claims.",
+            "5.R.1.b Synthesize explicit quotes with background reasoning to explain complex inferences."
+          ]
+        }
+      ],
+      "Science": [
+        {
+          code: "S5P2",
+          title: "S5P2 - Obtain, evaluate, and communicate information to investigate electricity.",
+          expectations: [
+            "S5P2.a Obtain and combine information from multiple sources to explain the difference between naturally occurring electricity (static) and human-harnessed electricity.",
+            "S5P2.b Design a complete, simple electric circuit, and explain all necessary components."
+          ]
+        }
+      ],
+      "Social Studies": [
+        {
+          code: "SS5H1",
+          title: "SS5H1 - Describe how life changed in America at the turn of the century.",
+          expectations: [
+            "SS5H1.b Describe the impact on American life of the Wright brothers, George Washington Carver, Alexander Graham Bell, and Thomas Edison.",
+            "SS5H1.d Describe the reasons people immigrated to the United States, from where they emigrated, and where they settled."
+          ]
+        }
+      ]
+    },
+    "6th Grade": {
+      "Mathematics": [
+        {
+          code: "6.PAR.6",
+          title: "6.PAR.6 - Identify, write, evaluate, and interpret numerical and algebraic expressions as mathematical models to explain authentic situations.",
+          expectations: [
+            "6.PAR.6.1 Write and evaluate numerical expressions involving rational bases and whole-number exponents.",
+            "6.PAR.6.2 Determine greatest common factors and least common multiples using a variety of strategies to make sense of applicable problems.",
+            "6.PAR.6.3 Write and read expressions that represent operations with numbers and variables in realistic situations.",
+            "6.PAR.6.4 Evaluate expressions when given values for the variables, including expressions that arise in everyday situations.",
+            "6.PAR.6.5 Apply the properties of operations to identify and generate equivalent expressions."
+          ]
+        },
+        {
+          code: "6.NR.4",
+          title: "6.NR.4 - Solve a variety of contextual problems involving ratios, unit rates, equivalent ratios, percentages, and conversions within measurement systems using proportional reasoning.",
+          expectations: [
+            "6.NR.4.1 Explain the concept of a ratio, represent ratios, and use ratio language to describe a relationship between two quantities.",
+            "6.NR.4.3 Solve problems involving proportions using a variety of student-selected strategies.",
+            "6.NR.4.7 Use ratios to convert within measurement systems (customary and metric) to solve authentic problems."
+          ]
+        },
+        {
+          code: "6.NR.2",
+          title: "6.NR.2 - Apply operations with whole numbers, fractions and decimals within relevant applications (Statistical Reasoning).",
+          expectations: [
+            "6.NR.2.1 Describe and interpret the center of the distribution by the equal share value (mean).",
+            "6.NR.2.3 Use numerical data to calculate the mean, median, mode, and range of a data set and interpret variability."
+          ]
+        }
+      ],
+      "English Language Arts (ELA)": [
+        {
+          code: "6.R.1",
+          title: "6.R.1 - Cite textual evidence to support analysis of what the text says explicitly as well as inferences drawn from the text.",
+          expectations: [
+            "6.R.1.a Identify strong versus weak textual evidence when defending an analytical claim.",
+            "6.R.1.b Integrate direct quotations smoothly into analytical responses with clear commentary."
+          ]
+        }
+      ],
+      "Science": [
+        {
+          code: "S6E5",
+          title: "S6E5 - Obtain, evaluate, and communicate information to show how Earth's surface is formed.",
+          expectations: [
+            "S6E5.a Ask questions to compare and contrast the Earth's crust, mantle, inner and outer core, including temperature, density, thickness, and composition.",
+            "S6E5.f Construct an explanation of how the movement of lithospheric plates causes major geologic events."
+          ]
+        }
+      ],
+      "Social Studies": [
+        {
+          code: "SS6H1",
+          title: "SS6H1 - Analyze continuity and change in Latin America.",
+          expectations: [
+            "SS6H1.a Describe the influence of African slavery on the development of the Americas.",
+            "SS6H1.b Describe the influence of the Spanish and the Portuguese on the language and religions of Latin America."
+          ]
+        }
+      ]
+    },
+    "7th Grade": {
+      "Mathematics": [
+        {
+          code: "7.PAR.4",
+          title: "7.PAR.4 - Recognize proportional relationships in relevant, mathematical problems; represent, solve, and explain these relationships with tables, graphs, and equations.",
+          expectations: [
+            "7.PAR.4.1 Compute unit rates associated with ratios of fractions, including ratios of lengths, areas and other quantities measured in like or different units.",
+            "7.PAR.4.2 Determine the unit rate (constant of proportionality) in tables, graphs, equations, diagrams, and verbal descriptions of proportional relationships.",
+            "7.PAR.4.4 Represent proportional relationships by equations (y = kx) and interpret what a point (x, y) on the graph means in context."
+          ]
+        },
+        {
+          code: "7.PAR.3",
+          title: "7.PAR.3 - Represent authentic situations using expressions and equations with variables and solve multi-step equations and inequalities.",
+          expectations: [
+            "7.PAR.3.1 Apply properties of operations as strategies to add, subtract, factor, and expand linear expressions with rational coefficients.",
+            "7.PAR.3.2 Construct algebraic equations and inequalities to solve multi-step real-life problems."
+          ]
+        }
+      ],
+      "English Language Arts (ELA)": [
+        {
+          code: "7.R.2",
+          title: "7.R.2 - Determine two or more central ideas in a text and analyze their development over the course of the text.",
+          expectations: [
+            "7.R.2.a Track how central ideas interact and build upon one another across sections of an informational text.",
+            "7.R.2.b Write an objective summary capturing multiple central ideas and supporting evidence."
+          ]
+        }
+      ],
+      "Science": [
+        {
+          code: "S7L2",
+          title: "S7L2 - Obtain, evaluate, and communicate information to describe how cell structures, cells, tissues, organs, and organ systems interact to maintain the basic needs of organisms.",
+          expectations: [
+            "S7L2.a Develop a model and construct an explanation of how cell structures (specifically the nucleus, cytoplasm, cell membrane, cell wall, chloroplasts, lysosome, and mitochondria) contribute to the function of the cell as a system.",
+            "S7L2.c Construct an argument that systems of the body interact with one another to carry out life processes."
+          ]
+        }
+      ],
+      "Social Studies": [
+        {
+          code: "SS7G1",
+          title: "SS7G1 - Locate selected features of Africa.",
+          expectations: [
+            "SS7G1.a Locate on a world and regional political-physical map: Sahara, Sahel, savanna, tropical rain forest, Congo River, Niger River, Nile River, Lake Victoria, Great Rift Valley, Mount Kilimanjaro, Atlas Mountains, and Kalahari Desert.",
+            "SS7G1.b Locate on a world and regional political-physical map the countries of Democratic Republic of the Congo, Egypt, Kenya, Nigeria, South Africa, and Sudan."
+          ]
+        }
+      ]
+    },
+    "8th Grade": {
+      "Mathematics": [
+        {
+          code: "8.PAR.4",
+          title: "8.PAR.4 - Show and explain the connections between proportional and non-proportional relationships, lines, and linear equations; create and interpret graphical mathematical models.",
+          expectations: [
+            "8.PAR.4.1 Use the equation y = mx (proportional) for a line through the origin to derive the equation y = mx + b (non-proportional) for a line intersecting the vertical axis at b.",
+            "8.PAR.4.2 Show and explain that the graph of an equation representing an applicable situation in two variables is the set of all its solutions plotted in the coordinate plane."
+          ]
+        },
+        {
+          code: "8.FGR.5",
+          title: "8.FGR.5 - Describe the properties of functions to define, evaluate, and compare relationships, and use functions and graphs of functions to model and explain real phenomena.",
+          expectations: [
+            "8.FGR.5.1 Show and explain that a function is a rule that assigns to each input exactly one output.",
+            "8.FGR.5.3 Compare properties (rate of change and initial value) of two functions each represented in a different way (algebraically, graphically, numerically in tables, or by verbal descriptions)."
+          ]
+        }
+      ],
+      "English Language Arts (ELA)": [
+        {
+          code: "8.R.1",
+          title: "8.R.1 - Cite the textual evidence that most strongly supports an analysis of what the text says explicitly as well as inferences drawn from the text.",
+          expectations: [
+            "8.R.1.a Rank multiple pieces of evidence to select the strongest textual proof for an argument.",
+            "8.R.1.b Analyze how an author acknowledges and responds to conflicting evidence or viewpoints."
+          ]
+        }
+      ],
+      "Science": [
+        {
+          code: "S8P1",
+          title: "S8P1 - Obtain, evaluate, and communicate information about the structure and properties of matter.",
+          expectations: [
+            "S8P1.a Develop and use a model to compare and contrast pure substances (elements and compounds) and mixtures.",
+            "S8P1.d Construct an argument based on observational evidence to support the claim that when a change in a substance occurs, it can be classified as either chemical or physical."
+          ]
+        }
+      ],
+      "Social Studies": [
+        {
+          code: "SS8H1",
+          title: "SS8H1 - Evaluate the impact of European exploration and settlement on American Indians in Georgia.",
+          expectations: [
+            "SS8H1.a Describe the characteristics of American Indians living in Georgia at the time of European contact (Mississippian culture).",
+            "SS8H1.b Explain reasons for European exploration and settlement of North America, with emphasis on the interests of the Spanish and British in the Southeastern area."
+          ]
+        }
+      ]
+    },
+    "9th Grade": {
+      "Mathematics": [
+        {
+          code: "A.FGR.2",
+          title: "A.FGR.2 (Algebra: Concepts & Connections) - Construct and interpret arithmetic sequences as functions, algebraically and graphically, to model and explain real-life phenomena.",
+          expectations: [
+            "A.FGR.2.1 Use mathematically applicable situations algebraically and graphically to build and interpret arithmetic sequences as functions whose domain is a subset of the integers.",
+            "A.FGR.2.2 Construct and interpret the graph of a linear function that models real-life phenomena and represent key characteristics of the graph using formal notation."
+          ]
+        },
+        {
+          code: "A.PAR.6",
+          title: "A.PAR.6 (Algebra: Concepts & Connections) - Build quadratic expressions and equations to represent and model real-life phenomena; solve quadratic equations in mathematically applicable situations.",
+          expectations: [
+            "A.PAR.6.1 Interpret quadratic expressions and parts of a quadratic expression that represent a quantity in terms of its context.",
+            "A.PAR.6.3 Create and solve quadratic equations in one variable and explain the solution in the framework of applicable phenomena."
+          ]
+        }
+      ],
+      "English Language Arts (ELA)": [
+        {
+          code: "9-10.R.1",
+          title: "9-10.R.1 - Cite strong and thorough textual evidence to support analysis of what the text says explicitly as well as inferences drawn from the text.",
+          expectations: [
+            "9-10.R.1.a Synthesize multiple pieces of textual evidence to defend a nuanced literary or rhetorical thesis.",
+            "9-10.R.1.b Evaluate how authorial choices in structure and rhetoric advance a specific purpose."
+          ]
+        }
+      ],
+      "Science": [
+        {
+          code: "SB1",
+          title: "SB1 (Biology) - Obtain, evaluate, and communicate information to analyze the nature of the relationships between structures and functions in living cells.",
+          expectations: [
+            "SB1.a Construct an explanation of how cell structures and organelles (including nucleus, cytoplasm, cell membrane, cell wall, chloroplasts, lysosome, Golgi, endoplasmic reticulum, vacuoles, ribosomes, and mitochondria) interact as a system to maintain homeostasis.",
+            "SB1.d Plan and carry out investigations to determine the role of cellular transport (e.g., active, passive, and osmosis) in maintaining homeostasis."
+          ]
+        }
+      ],
+      "Social Studies": [
+        {
+          code: "SSWH1",
+          title: "SSWH1 (World History) - Analyze the origins, structures, and interactions of societies in the ancient world from 3500 BCE/BC to 500 BCE/BC.",
+          expectations: [
+            "SSWH1.a Compare and contrast Mesopotamian and Egyptian societies, include: religion, culture, economics, politics, and technology.",
+            "SSWH1.b Describe the societies of India and China, include: religion, culture, economics, politics, and technology."
+          ]
+        }
+      ]
+    },
+    "10th Grade": {
+      "Mathematics": [
+        {
+          code: "G.GSR.4",
+          title: "G.GSR.4 (Geometry: Concepts & Connections) - Establish facts between angle relations and generate valid arguments to defend theorems established. Prove theorems and solve geometric problems.",
+          expectations: [
+            "G.GSR.4.1 Use the undefined notions of point, line, line segment, plane, distance along a line segment, and distance around a circular arc to develop and use precise definitions and symbolic notations.",
+            "G.GSR.4.3 Make formal geometric constructions with a variety of tools and methods."
+          ]
+        },
+        {
+          code: "G.GSR.6",
+          title: "G.GSR.6 (Geometry: Concepts & Connections) - Examine side ratios of similar triangles; use the relationship between right triangles to develop an understanding of sine, cosine, and tangent.",
+          expectations: [
+            "G.GSR.6.1 Explain that by similarity, side ratios in right triangles are properties of the angles in the triangle, leading to definitions of trigonometric ratios for acute angles.",
+            "G.GSR.6.3 Use trigonometric ratios and the Pythagorean Theorem to solve right triangles in applied problems."
+          ]
+        }
+      ],
+      "English Language Arts (ELA)": [
+        {
+          code: "9-10.R.8",
+          title: "9-10.R.8 - Delineate and evaluate the argument and specific claims in a text, assessing whether the reasoning is valid and the evidence is relevant and sufficient.",
+          expectations: [
+            "9-10.R.8.a Identify false statements and fallacious reasoning within complex persuasive texts.",
+            "9-10.R.8.b Evaluate the sufficiency and credibility of quantitative and qualitative evidence."
+          ]
+        }
+      ],
+      "Science": [
+        {
+          code: "SC2",
+          title: "SC2 (Chemistry) - Obtain, evaluate, and communicate information about the chemical and physical properties of matter resulting from the ability of atoms to form bonds.",
+          expectations: [
+            "SC2.a Plan and carry out an investigation to gather evidence to compare the physical and chemical properties at the macroscopic scale to infer the strength of intermolecular and intramolecular forces.",
+            "SC2.b Construct an argument by applying principles of inter- and intra-molecular forces to identify substances based on chemical and physical properties."
+          ]
+        }
+      ],
+      "Social Studies": [
+        {
+          code: "SSCG3",
+          title: "SSCG3 (American Government/Civics) - Demonstrate knowledge of the framing and structure of the United States Constitution.",
+          expectations: [
+            "SSCG3.a Analyze debates during the drafting of the Constitution, including the Three-Fifths Compromise, the Great Compromise, and the Commerce Clause.",
+            "SSCG3.c Explain the fundamental principles of the United States Constitution, including limited government, the rule of law, federalism, separation of powers, checks and balances, and popular sovereignty."
+          ]
+        }
+      ]
+    },
+    "11th Grade": {
+      "Mathematics": [
+        {
+          code: "AA.FGR.3",
+          title: "AA.FGR.3 (Advanced Algebra: Concepts & Connections) - Explore and analyze structures and patterns for exponential and logarithmic functions and use exponential and logarithmic expressions, equations, and functions to model real-life phenomena.",
+          expectations: [
+            "AA.FGR.3.1 Find the inverse of exponential and logarithmic functions using equations, tables, and graphs, limiting the domain of inverses where necessary to maintain functionality.",
+            "AA.FGR.3.2 Analyze, graph, and compare exponential and logarithmic functions to model real-life growth and decay phenomena."
+          ]
+        }
+      ],
+      "English Language Arts (ELA)": [
+        {
+          code: "11-12.R.2",
+          title: "11-12.R.2 - Determine two or more themes or central ideas of a text and analyze their development over the course of the text, including how they interact and build on one another.",
+          expectations: [
+            "11-12.R.2.a Trace how multiple central ideas evolve and intersect in foundational American literature and historical documents.",
+            "11-12.R.2.b Produce a rigorous, objective synthesis of complex multi-layered arguments."
+          ]
+        }
+      ],
+      "Science": [
+        {
+          code: "SP1",
+          title: "SP1 (Physics) - Obtain, evaluate, and communicate information about the relationship between distance, displacement, speed, velocity, and acceleration as functions of time.",
+          expectations: [
+            "SP1.a Plan and carry out an investigation of one-dimensional motion to calculate average and instantaneous speed and velocity.",
+            "SP1.b Analyze and interpret data using created or obtained motion graphs to illustrate the relationships among position, velocity, and acceleration."
+          ]
+        }
+      ],
+      "Social Studies": [
+        {
+          code: "SSUSH1",
+          title: "SSUSH1 (United States History) - Compare and contrast the development of English settlement and colonization during the 17th Century.",
+          expectations: [
+            "SSUSH1.a Investigate how mercantilism and trans-Atlantic trade led to the development of colonies.",
+            "SSUSH1.b Explain the development of the Southern Colonies, including but not limited to reasons established, impact of location and place, relations with American Indians, and economic development."
+          ]
+        }
+      ]
+    },
+    "12th Grade": {
+      "Mathematics": [
+        {
+          code: "AMDM.DSR.1",
+          title: "AMDM.DSR.1 (Advanced Mathematical Decision Making) - Formulate questions to clarify a problem at hand and formulate one or more questions that can be answered with data.",
+          expectations: [
+            "AMDM.DSR.1.1 Design and conduct statistical studies (surveys, observational studies, experiments) accounting for bias and variability.",
+            "AMDM.DSR.1.2 Analyze and interpret statistical distributions to make informed decisions in financial, civic, and scientific contexts."
+          ]
+        },
+        {
+          code: "PC.FGR.3",
+          title: "PC.FGR.3 (Precalculus) - Utilize trigonometric expressions to solve problems and model periodic phenomena with trigonometric functions.",
+          expectations: [
+            "PC.FGR.3.1 Use the unit circle to define trigonometric functions for all real numbers and evaluate exact values.",
+            "PC.FGR.3.3 Graph trigonometric functions showing period, midline, and amplitude to model real-world periodic behavior."
+          ]
+        }
+      ],
+      "English Language Arts (ELA)": [
+        {
+          code: "11-12.R.6",
+          title: "11-12.R.6 - Determine an author's point of view or purpose in a text in which the rhetoric is particularly effective, analyzing how style and content contribute to the power or persuasiveness.",
+          expectations: [
+            "11-12.R.6.a Analyze how syntax, diction, and rhetorical appeals reinforce authorial purpose in seminal texts.",
+            "11-12.R.6.b Evaluate the effectiveness of counter-arguments and concessions in persuasive discourse."
+          ]
+        }
+      ],
+      "Science": [
+        {
+          code: "SEV1",
+          title: "SEV1 (Environmental Science) - Obtain, evaluate, and communicate information to investigate the flow of energy and cycling of matter within an ecosystem.",
+          expectations: [
+            "SEV1.a Develop and use a model to compare and analyze the levels of biological organization including organisms, populations, communities, ecosystems, and biosphere.",
+            "SEV1.c Construct an argument to predict changes in biomass, biodiversity, and complexity within ecosystems."
+          ]
+        }
+      ],
+      "Social Studies": [
+        {
+          code: "SSEF1",
+          title: "SSEF1 (Economics) - Analyze how scarcity necessitates decision-making and opportunity cost.",
+          expectations: [
+            "SSEF1.a Define scarcity as a basic condition that exists when unlimited wants exceed limited productive resources.",
+            "SSEF1.d Define opportunity cost as the next best alternative given up when individuals, businesses, and governments confront scarcity by making choices."
+          ]
+        }
+      ]
+    }
+  };
+
+  // Fallback Specials & CTAE Standards across Grades
+  const generalSpecialsStandards = {
+    "Physical Education (PE)": [
+      {
+        code: "PE.1",
+        title: "PE.1 - Demonstrates competency in a variety of motor skills and movement patterns.",
+        expectations: [
+          "PE.1.a Execute locomotor, non-locomotor, and manipulative skills with mature form in dynamic settings.",
+          "PE.1.b Combine movement concepts (space, effort, relationships) during small-sided games."
+        ]
+      },
+      {
+        code: "PE.4",
+        title: "PE.4 - Exhibits responsible personal and social behavior that respects self and others in physical activity settings.",
+        expectations: [
+          "PE.4.a Apply rules, etiquette, and safety protocols independently during collaborative activity.",
+          "PE.4.b Provide constructive, encouraging feedback to peers across diverse skill levels."
+        ]
+      }
+    ],
+    "Health Education": [
+      {
+        code: "HE.1",
+        title: "HE.1 - Comprehend concepts related to health promotion and disease prevention to enhance health.",
+        expectations: [
+          "HE.1.a Analyze how healthy behaviors and environmental factors impact physical, mental, and social well-being.",
+          "HE.1.b Identify evidence-based strategies for stress management and personal wellness."
+        ]
+      }
+    ],
+    "Fine Arts": [
+      {
+        code: "FA.CR.1",
+        title: "FA.CR.1 - Engage in the creative process to generate, organize, and refine artistic ideas.",
+        expectations: [
+          "FA.CR.1.a Brainstorm, sketch, or improvise multiple artistic solutions to an expressive prompt.",
+          "FA.CR.1.b Apply elements and principles of design/performance to communicate an intended theme."
+        ]
+      }
+    ],
+    "Computer Science / Technology": [
+      {
+        code: "CSS.CT.1",
+        title: "CSS.CT.1 - Apply computational thinking and algorithmic design to solve authentic problems.",
+        expectations: [
+          "CSS.CT.1.a Decompose complex problems into manageable sub-tasks and sequence logical instructions.",
+          "CSS.CT.1.b Test, debug, and refine digital artifacts using iterative feedback."
+        ]
+      }
+    ],
+    "World Languages": [
+      {
+        code: "ML.IP.1",
+        title: "ML.IP.1 - Exchange spoken and written information in the target language using culturally appropriate expressions.",
+        expectations: [
+          "ML.IP.1.a Ask and answer questions about familiar topics using structured sentence frames.",
+          "ML.IP.1.b Interpret main ideas and supporting details from authentic audio/visual media."
+        ]
+      }
+    ],
+    "CTAE": [
+      {
+        code: "CTAE.FS.1",
+        title: "CTAE.FS.1 - Demonstrate employability skills, technical problem-solving, and professional communication.",
+        expectations: [
+          "CTAE.FS.1.a Collaborate in project teams to analyze an industry scenario and propose a viable solution.",
+          "CTAE.FS.1.b Present technical findings clearly using evidence and industry terminology."
+        ]
+      }
+    ]
+  };
+
+  // Accountable Talk Stems by Developmental Grade Band
+  const accountableTalkBands = {
+    "K-2": {
+      label: "Primary (Grades K–2)",
+      strategy: "Turn-and-Talk & Picture/Text Evidence Pointing",
+      stems: [
+        "\"I agree with [Name] because...\"",
+        "\"I want to add to what [Name] said.\"",
+        "\"I think something different because...\"",
+        "\"Can you show me in the picture or book?\"",
+        "\"What makes you say that?\""
+      ]
+    },
+    "3-5": {
+      label: "Upper Elementary (Grades 3–5)",
+      strategy: "Think-Pair-Share & Direct Text/Model Citation",
+      stems: [
+        "\"On page [X] / in step [X], the evidence shows...\"",
+        "\"My evidence to support this is...\"",
+        "\"Building on [Name]'s point, I also noticed...\"",
+        "\"I'm confused by what you meant when you said...\"",
+        "\"Where in the text/problem did you find that?\""
+      ]
+    },
+    "6-8": {
+      label: "Middle School (Grades 6–8)",
+      strategy: "Small-Group Accountable Talk & Counter-Example Pressing",
+      stems: [
+        "\"I question that evidence because...\"",
+        "\"What is your underlying assumption here?\"",
+        "\"I respectfully disagree with [Name]'s conclusion because...\"",
+        "\"Have you considered the counter-example of...\"",
+        "\"To summarize how our two ideas connect...\""
+      ]
+    },
+    "9-12": {
+      label: "High School (Grades 9–12)",
+      strategy: "Socratic / Fishbowl Seminar & Premise-Conclusion Synthesis",
+      stems: [
+        "\"That argument relies on the premise that..., which may not hold true if...\"",
+        "\"The context of this source/model suggests a limitation regarding...\"",
+        "\"Even if we concede [Name]'s initial point, how do we reconcile it with...\"",
+        "\"Extrapolating this principle to a new situation implies...\"",
+        "\"Synthesizing these two perspectives allows us to conclude...\""
+      ]
+    }
+  };
+
+  let currentTab = "plan";
+  let currentStandardsList = [];
+
+  function getGradeBand(grade) {
+    if (["Kindergarten", "1st Grade", "2nd Grade"].includes(grade)) return "K-2";
+    if (["3rd Grade", "4th Grade", "5th Grade"].includes(grade)) return "3-5";
+    if (["6th Grade", "7th Grade", "8th Grade"].includes(grade)) return "6-8";
+    return "9-12";
+  }
+
+  function toggleMathHub() {
+    const body = document.getElementById("mathHubBody");
+    body.style.display = body.style.display === "none" ? "block" : "none";
+  }
+
+  function handleGradeOrContentChange() {
+    const grade = document.getElementById("gradeLevel").value;
+    const content = document.getElementById("contentArea").value;
+    const bandKey = getGradeBand(grade);
+
+    // Update Accountable Talk Band Display
+    document.getElementById("bandDisplay").innerText =
+      "Accountable Talk Band: " + accountableTalkBands[bandKey].label + " (" + accountableTalkBands[bandKey].strategy + ")";
+
+    // Update Alignment Rule Banner
+    document.getElementById("gaRuleBanner").innerText =
+      "Alignment Rule: " + (contentAlignmentRules[content] || "Use current State of Georgia standards.");
+
+    // Highlight GaDOE Math Hub when Mathematics is selected
+    const mathCard = document.getElementById("mathHubCard");
+    if (content === "Mathematics") {
+      mathCard.classList.add("math-hub-highlight");
+    } else {
+      mathCard.classList.remove("math-hub-highlight");
+    }
+
+    // Gather Standards for Grade + Content Area
+    let standards = [];
+    if (curriculumData[grade] && curriculumData[grade][content]) {
+      standards = curriculumData[grade][content];
+    } else if (generalSpecialsStandards[content]) {
+      standards = generalSpecialsStandards[content].map(item => ({
+        code: item.code,
+        title: grade + " • " + item.title,
+        expectations: item.expectations.map(exp => grade + " • " + exp)
+      }));
+    }
+    currentStandardsList = standards;
+
+    // Populate Standard Dropdown
+    const stdSelect = document.getElementById("standardSelect");
+    stdSelect.innerHTML = "";
+
+    standards.forEach((std, index) => {
+      const opt = document.createElement("option");
+      opt.value = index.toString();
+      opt.textContent = std.title;
+      stdSelect.appendChild(opt);
+    });
+
+    const customOpt = document.createElement("option");
+    customOpt.value = "custom";
+    customOpt.textContent = "-- Custom / Paste My Own Georgia Standard Below --";
+    stdSelect.appendChild(customOpt);
+
+    // Select first available standard by default
+    if (standards.length > 0) {
+      stdSelect.value = "0";
+      handleStandardChange();
+    } else {
+      stdSelect.value = "custom";
+      document.getElementById("customStandardInput").value = "";
+      populateExpectations([]);
+      generateAll();
+    }
+  }
+
+  function handleStandardChange() {
+    const stdSelect = document.getElementById("standardSelect");
+    const val = stdSelect.value;
+
+    if (val === "custom") {
+      document.getElementById("customStandardInput").value = "";
+      document.getElementById("customStandardInput").focus();
+      populateExpectations([]);
+    } else {
+      const idx = parseInt(val, 10);
+      const selectedObj = currentStandardsList[idx];
+      if (selectedObj) {
+        document.getElementById("customStandardInput").value = selectedObj.title;
+        populateExpectations(selectedObj.expectations || []);
+      }
+    }
+    generateAll();
+  }
+
+  function populateExpectations(expectations) {
+    const expSelect = document.getElementById("expectationSelect");
+    expSelect.innerHTML = "";
+
+    expectations.forEach((exp, idx) => {
+      const opt = document.createElement("option");
+      opt.value = exp;
+      opt.textContent = exp;
+      expSelect.appendChild(opt);
+    });
+
+    const customExpOpt = document.createElement("option");
+    customExpOpt.value = "custom";
+    customExpOpt.textContent = "-- Custom / Paste Specific Expectation or Subtopic Below --";
+    expSelect.appendChild(customExpOpt);
+
+    if (expectations.length > 0) {
+      expSelect.value = expectations[0];
+      document.getElementById("customExpectationInput").value = expectations[0];
+    } else {
+      expSelect.value = "custom";
+      document.getElementById("customExpectationInput").value = "";
+    }
+  }
+
+  function handleExpectationChange() {
+    const expSelect = document.getElementById("expectationSelect");
+    const val = expSelect.value;
+    if (val === "custom") {
+      document.getElementById("customExpectationInput").value = "";
+      document.getElementById("customExpectationInput").focus();
+    } else {
+      document.getElementById("customExpectationInput").value = val;
+    }
+    generateAll();
+  }
+
+  function getSelectedMPs() {
+    const checks = document.querySelectorAll(".mp-check:checked");
+    const selected = [];
+    checks.forEach(cb => selected.push(cb.value));
+    return selected.length > 0 ? selected : ["MP.1 Make sense of problems and persevere in solving them."];
+  }
+
+  function buildTargetsAndCriteria(grade, content, standardText, expectationText) {
+    // Strip standard code prefix if present for cleaner "I Can" phrasing
+    const cleanFocus = expectationText
+      .replace(/^[A-Z0-9.\-]+(?:\s*•\s*[A-Z0-9.\-]+)?\s*[-–:]?\s*/i, "")
+      .replace(/\.$/, "");
+
+    const focusPhrase = cleanFocus.length > 5
+      ? cleanFocus.charAt(0).toLowerCase() + cleanFocus.slice(1)
+      : "demonstrate mastery of " + standardText;
+
+    const learningTargets = [
+      `I can ${focusPhrase} accurately in ${grade} ${content}.`,
+      `I can explain my reasoning and justify my claims with specific evidence during peer Accountable Talk.`
+    ];
+
+    let successCriteria = [];
+    if (content === "Mathematics") {
+      successCriteria = [
+        `I can represent and solve problems aligned to ${expectationText.split(" ")[0] || standardText.split(" ")[0]} using visual models, equations, or mathematical representations.`,
+        `I can explain why my mathematical strategy works and critique or build upon a partner's reasoning using Accountable Talk stems.`,
+        `I can verify the accuracy and precision of my final solution on my Exit Ticket.`
+      ];
+    } else if (content === "English Language Arts (ELA)") {
+      successCriteria = [
+        `I can locate and cite specific textual details or quotes that support my analysis.`,
+        `I can connect my ideas to a classmate's contribution using Accountable Talk sentence stems.`,
+        `I can communicate a complete, grade-level response through my chosen Exit Ticket pathway.`
+      ];
+    } else if (content === "Science") {
+      successCriteria = [
+        `I can ask investigative questions, analyze observations/data, and construct a scientific explanation using evidence.`,
+        `I can use academic science vocabulary and Accountable Talk stems to justify my claims with peers.`,
+        `I can demonstrate accurate understanding of the core phenomenon on my Exit Ticket.`
+      ];
+    } else if (content === "Social Studies") {
+      successCriteria = [
+        `I can analyze primary/secondary sources, maps, or historical events using specific evidence.`,
+        `I can compare perspectives and build on peer arguments respectfully during Accountable Talk.`,
+        `I can synthesize my historical/civic understanding on my Exit Ticket.`
+      ];
+    } else {
+      successCriteria = [
+        `I can accurately demonstrate the target skill/concept outlined in ${standardText.split(" ")[0]}.`,
+        `I can give and receive evidence-based peer feedback using Accountable Talk stems.`,
+        `I can complete my Exit Ticket demonstrating independent mastery.`
+      ];
+    }
+
+    return { learningTargets, successCriteria };
+  }
+
+  function switchTab(tab) {
+    currentTab = tab;
+    document.getElementById("planView").style.display = tab === "plan" ? "block" : "none";
+    document.getElementById("promptView").style.display = tab === "prompt" ? "block" : "none";
+
+    document.getElementById("tabPlanBtn").classList.toggle("active", tab === "plan");
+    document.getElementById("tabPromptBtn").classList.toggle("active", tab === "prompt");
+
+    document.getElementById("copyPrimaryBtn").innerText =
+      tab === "plan" ? "Copy Lesson Plan" : "Copy AI Prompt";
+  }
+
+  function generateAll() {
+    const grade = document.getElementById("gradeLevel").value;
+    const content = document.getElementById("contentArea").value;
+    const bandKey = getGradeBand(grade);
+    const bandData = accountableTalkBands[bandKey];
+
+    const stdVal = document.getElementById("customStandardInput").value.trim();
+    const standardText = stdVal !== "" ? stdVal : "[Selected Georgia Standard for " + grade + " " + content + "]";
+
+    const expVal = document.getElementById("customExpectationInput").value.trim();
+    const expectationText = expVal !== "" ? expVal : "[Selected Expectation / Subtopic]";
+
+    const { learningTargets, successCriteria } = buildTargetsAndCriteria(grade, content, standardText, expectationText);
+
+    const selectedMPs = getSelectedMPs();
+    const mathFrameworkFocus = document.getElementById("mathFrameworkFocus").value;
+
+    const demoGifted = document.getElementById("demoGifted").value.trim() || "e.g., 2 students needing deep extension/enrichment";
+    const demoEF = document.getElementById("demoEF").value.trim() || "e.g., 3 students needing task chunking &amp; pacing supports";
+    const demoEL = document.getElementById("demoEL").value.trim() || "e.g., 4 students at WIDA Levels 1-3 needing language/visual ramps";
+    const demoIEP = document.getElementById("demoIEP").value.trim() || "e.g., 2 students with dysgraphia/reading barriers on IEPs/504s";
+    const demoGenEd = document.getElementById("demoGenEd").value.trim() || "e.g., 14 students";
+    const demoOther = document.getElementById("demoOther").value.trim() || "e.g., Urban setting, predominantly Black students, co-taught classroom";
+
+    const stemsHtml = bandData.stems.map(s => `<li>${s}</li>`).join("");
+    const ltHtml = learningTargets.map(t => `<li>${t}</li>`).join("");
+    const scHtml = successCriteria.map(c => `<li>${c}</li>`).join("");
+
+    // Conditional Math Frameworks & Video Pedagogy Section
+    const mathSectionHtml = content === "Mathematics" ? `
+      <div class="math-pedagogy-panel">
+        <h3>GaDOE K-12 Mathematics Frameworks &amp; Pedagogy Resources</h3>
+        <p style="margin-bottom: 6px;"><strong>Target Mathematical Practices:</strong> ${selectedMPs.join(" | ")}</p>
+        <p style="margin-bottom: 6px;"><strong>Framework Integration (${mathFrameworkFocus}):</strong><br>
+        • <em>Mathematical Modeling Cycle:</em> Explore real-life mathematical situations &rarr; Gather info, make assumptions &amp; define variables &rarr; Create model &amp; arrive at solution &rarr; Analyze &amp; revise models &rarr; Evaluate model &amp; validate conclusions.<br>
+        • <em>Statistical Reasoning Process:</em> I. Ask (Formulate statistical investigative questions) &rarr; II. Collect &amp; Consider data &rarr; III. Analyze data &rarr; IV. Interpret results.</p>
+        <p><strong>Pedagogy &amp; Content Knowledge Video/Support Links:</strong><br>
+        • <a href="https://www.gpb.org/education" target="_blank" rel="noopener noreferrer">GPB Education Mathematics Pedagogy &amp; Content Knowledge Videos (gpb.org/education)</a><br>
+        • <a href="https://inspire.gadoe.org/courses/Mathematics" target="_blank" rel="noopener noreferrer">GaDOE Inspire Mathematics Repository &amp; Student Support Documents (inspire.gadoe.org/courses/Mathematics)</a></p>
+      </div>
+    ` : "";
+
+    // Build Tab 1: Full Scripted Lesson Plan (Clean Segment Headers)
+    const planHtml = `
+      <div class="plan-title">IGNITE Master Lesson Plan: ${grade} ${content}</div>
+      <div class="meta-strip">
+        <span>Grade: ${grade}</span>
+        <span>Content: ${content}</span>
+        <span>Duration: 60 Minutes</span>
+      </div>
+
+      <div style="background-color: #f8fafc; border: 1px solid #e2e8f0; padding: 12px 14px; border-radius: 6px; margin-bottom: 14px; font-size: 0.88rem;">
+        <div style="margin-bottom: 4px;"><strong>Georgia Standard:</strong> ${standardText}</div>
+        <div><strong>Target Expectation / Subtopic:</strong> ${expectationText}</div>
+      </div>
+
+      <!-- Learning Targets & Success Criteria -->
+      <div class="targets-grid">
+        <div class="target-card">
+          <h3>Learning Targets</h3>
+          <ul>${ltHtml}</ul>
+        </div>
+        <div class="target-card">
+          <h3>Success Criteria</h3>
+          <ul>${scHtml}</ul>
+        </div>
+      </div>
+
+      ${mathSectionHtml}
+
+      <!-- Do Now -->
+      <div class="segment-block">
+        <div class="segment-head">
+          <span class="segment-name">Do Now</span>
+          <span class="segment-duration">00:00 – 00:05 (5 Mins)</span>
+        </div>
+        <div class="tmvp-bar">
+          <div><strong>Time</strong>3 Minutes (Visual Timer)</div>
+          <div><strong>Movement</strong>Seated at Desk</div>
+          <div><strong>Voice</strong>Level 0 (Silent)</div>
+          <div><strong>Participation</strong>Independent Entry</div>
+        </div>
+        <div class="script-box">
+          <strong>Verbatim Teacher Script (Explicit Directions):</strong><br>
+          "When the visual timer starts, you have 3 minutes to complete the Do Now on your desk. <strong>Step 1:</strong> Read or inspect the warm-up problem aligned to our target. <strong>Step 2:</strong> Circle or highlight key information. <strong>Step 3:</strong> Record your initial work in your notebook. Silently and independently. Begin."
+        </div>
+        <p style="font-size: 0.85rem; color: var(--slate-700);">
+          <strong>Active Monitoring &amp; Non-Invasive Interventions:</strong> Teacher circulates with a tracking clipboard immediately. Uses positive narration (<em>"Table 2 has pencils moving silently"</em>) and non-verbal proximity cues (gentle tap beside Step 1 or highlighter cue) without interrupting instructional momentum.
+        </p>
+      </div>
+
+      <!-- Hook -->
+      <div class="segment-block">
+        <div class="segment-head">
+          <span class="segment-name">Hook</span>
+          <span class="segment-duration">00:05 – 00:10 (5 Mins)</span>
+        </div>
+        <div class="script-box">
+          <strong>Verbatim Teacher Script (Real-World Connection &amp; Cold Call):</strong><br>
+          "Look at the real-world scenario projected on the board. Take 5 seconds of silent think time to decide how you would approach this situation... 5, 4, 3, 2, 1. <strong>[Cold Call: Student A]</strong>, what is your first observation?"<br><br>
+          <em>[Student A shares]</em><br><br>
+          "Precise praise to [Student A] for explaining your reasoning clearly! <strong>[Cold Call: Student B]</strong>, how does [Student A]'s observation connect to our Learning Target today?"
+        </div>
+      </div>
+
+      <!-- Direct Instruction -->
+      <div class="segment-block">
+        <div class="segment-head">
+          <span class="segment-name">Direct Instruction</span>
+          <span class="segment-duration">00:10 – 00:22 (12 Mins)</span>
+        </div>
+        <p style="font-size: 0.85rem; color: var(--slate-700); margin-bottom: 6px;">
+          <strong>Multimodal Modeling:</strong> Teacher models <em>${expectationText}</em> using visual representations, color-coded steps, audio/read-aloud support, and a visible 3-step checklist posted for all learners.
+        </p>
+        <div class="script-box">
+          <strong>Verbatim Teacher Script (Check for Understanding &amp; No Opt-Out Loop):</strong><br>
+          <strong>Teacher:</strong> "Watch how I apply Step 2 of our checklist to this model. <strong>[Cold Call: Student C]</strong>, why did I choose this specific evidence/operation before moving to Step 3?"<br>
+          <strong>Student C:</strong> "I'm not sure."<br>
+          <strong>Teacher (No Opt-Out):</strong> "Stick with me, [Student C]. Look at our posted checklist: Does Step 2 ask us to identify the core relationship first, or jump straight to the final summary?"<br>
+          <strong>Student C:</strong> "Identify the core relationship first."<br>
+          <strong>Teacher:</strong> "Spot on! Now put that into a complete sentence for the class: Why did I do that step first?"<br>
+          <strong>Student C:</strong> "You did that step first because our checklist says to identify the core relationship before summarizing."<br>
+          <strong>Teacher:</strong> "100% accurate. Thank you for sticking with it."
+        </div>
+      </div>
+
+      <!-- Guided Practice -->
+      <div class="segment-block">
+        <div class="segment-head">
+          <span class="segment-name">Guided Practice</span>
+          <span class="segment-duration">00:22 – 00:38 (16 Mins)</span>
+        </div>
+        <div class="tmvp-bar">
+          <div><strong>Time</strong>10 Minutes Collaborative</div>
+          <div><strong>Movement</strong>Partner / Small-Group Huddle</div>
+          <div><strong>Voice</strong>Level 1–2 (Table Talk)</div>
+          <div><strong>Participation</strong>Accountable Talk Stems</div>
+        </div>
+        <p style="font-size: 0.85rem; color: var(--slate-700);">
+          <strong>Collaborative Formats:</strong> Students work in pairs, triads, or join a teacher-led scaffolded huddle at the small-group table.
+        </p>
+        <div class="at-stems-card">
+          <strong>Accountable Talk Discussion Moves &amp; Stems (${bandData.label} — ${bandData.strategy}):</strong>
+          <ul>${stemsHtml}</ul>
+        </div>
+        <div class="script-box">
+          <strong>Verbatim Teacher Script (Evidence Pressing, Linking &amp; Mid-Point CFU):</strong><br>
+          "During partner discussion, every claim must be supported with evidence using our projected Accountable Talk stems. <em>[Teacher circulates and facilitates]</em> I heard [Student D] build on [Student E]'s evidence—who can connect their group's reasoning to what [Student D] just shared?"<br><br>
+          <strong>Mid-Point Check for Understanding:</strong> "Pause in 3, 2, 1. Show me a <strong>Fist-to-Five</strong> on your chest against our Success Criteria: How confident are you to complete the Exit Ticket independently? (1 = Need teacher huddle, 5 = Ready)."
+        </div>
+      </div>
+
+      <!-- Exit Ticket -->
+      <div class="segment-block">
+        <div class="segment-head">
+          <span class="segment-name">Exit Ticket</span>
+          <span class="segment-duration">00:38 – 00:53 (15 Mins)</span>
+        </div>
+        <p style="font-size: 0.85rem; color: var(--slate-700); margin-bottom: 6px;">
+          <strong>Universal Choice Pathways (Unchanged Grade-Level Rigor):</strong> Students choose one mode of expression to demonstrate the Success Criteria:
+        </p>
+        <ul style="font-size: 0.85rem; padding-left: 20px; color: var(--slate-700);">
+          <li><strong>Pathway A (Written / Symbolic):</strong> Complete the standard-aligned task using optional sentence frames and showing all supporting evidence/steps.</li>
+          <li><strong>Pathway B (Audio Explanation):</strong> Record a 60–90 second oral explanation justifying the solution/claim with explicit evidence.</li>
+          <li><strong>Pathway C (Visual Model / Diagram):</strong> Create a labeled visual representation, graph, or concept map demonstrating full mastery.</li>
+        </ul>
+      </div>
+
+      <!-- Reflection -->
+      <div class="segment-block">
+        <div class="segment-head">
+          <span class="segment-name">Reflection</span>
+          <span class="segment-duration">00:53 – 01:00 (7 Mins)</span>
+        </div>
+        <div class="script-box">
+          <strong>Verbatim Teacher Script (Closure &amp; Metacognition):</strong><br>
+          "Look back at our Success Criteria on the board. Take 60 seconds to write or circle which Success Criterion you nailed today and which Accountable Talk stem helped you deepen your thinking. <strong>[Cold Call: 2 Students]</strong> to share out before dismissal."
+        </div>
+      </div>
+
+      <!-- Classroom Roster & Proactive Tier 1 Supports -->
+      <div class="segment-block">
+        <div class="segment-head">
+          <span class="segment-name">Classroom Roster &amp; Proactive Tier 1 Supports</span>
+        </div>
+        <table class="roster-table">
+          <thead>
+            <tr>
+              <th style="width: 36%;">Learner Group / Context</th>
+              <th>Proactive Environmental Ramps &amp; Scaffolds</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Gifted / High Readiness</strong><br><span style="font-size: 0.78rem; color: var(--slate-500);">${demoGifted}</span></td>
+              <td>Extension counter-example prompts, multi-step modeling challenges, and peer discussion facilitation roles.</td>
+            </tr>
+            <tr>
+              <td><strong>Executive Functioning / ADHD</strong><br><span style="font-size: 0.78rem; color: var(--slate-500);">${demoEF}</span></td>
+              <td>Visual 3-step checklists, countdown timers, chunked milestones, and non-verbal proximity redirection.</td>
+            </tr>
+            <tr>
+              <td><strong>Multilingual / English Learners</strong><br><span style="font-size: 0.78rem; color: var(--slate-500);">${demoEL}</span></td>
+              <td>Visual picture glossaries, audio read-aloud tracks, grade-banded Accountable Talk stems, and translanguaging partner options.</td>
+            </tr>
+            <tr>
+              <td><strong>IEP / 504 / Learning Differences</strong><br><span style="font-size: 0.78rem; color: var(--slate-500);">${demoIEP}</span></td>
+              <td>Speech-to-text / audio Exit Ticket pathway, pre-formatted graphic organizers, and construct-relevant rubrics.</td>
+            </tr>
+            <tr>
+              <td><strong>Benchmark &amp; Classroom Context</strong><br><span style="font-size: 0.78rem; color: var(--slate-500);">${demoGenEd} | ${demoOther}</span></td>
+              <td>Culturally affirming real-world hooks, structured partner discourse, and universal access to all classroom scaffolds.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    `;
+
+    document.getElementById("planView").innerHTML = planHtml;
+
+    // Build Tab 2: AI Co-Planning Prompt
+    const ruleText = contentAlignmentRules[content] || "Use current State of Georgia standards.";
+    const mathPromptBlock = content === "Mathematics" ? `
+GADOE K-12 MATHEMATICS FRAMEWORKS & PEDAGOGY REFERENCES:
+- Target Standards for Mathematical Practice: ${selectedMPs.join("; ")}
+- Primary Framework Cycle: ${mathFrameworkFocus}
+  • Mathematical Modeling 5-Step Cycle: Explore real-life situations -> Gather info, make assumptions & define variables -> Create model & arrive at solution -> Analyze & revise models -> Evaluate model & interpret solutions.
+  • Statistical Reasoning 4-Step Cycle: I. Ask (Formulate statistical investigative questions) -> II. Collect & Consider data -> III. Analyze data -> IV. Interpret results.
+- Reference Repositories & Pedagogy Videos:
+  • GaDOE Inspire Mathematics Repository & Student Support Documents: https://inspire.gadoe.org/courses/Mathematics
+  • GPB Education Pedagogy & Content Knowledge Videos: https://www.gpb.org/education
+` : "";
+
+    const promptText = `Act as an expert instructional designer and UDL 3.0 master coach aligned with CAST Universal Design for Learning (UDL 3.0) principles, IGNITE classroom management strategies, and evidence-based Accountable Talk.
+
+I am planning a 60-minute lesson for:
+- Grade Level: ${grade}
+- Content Area: ${content}
+
+ATTACHED / UPLOADED INSTRUCTIONAL MATERIALS:
+- Before generating the lesson plan, check if I have attached or uploaded any ILPs, task sheets, reading passages, or rubrics. If none were attached, explicitly ask me if there are any uploads or attachments I would like to share before running the prompt.
+
+GEORGIA STANDARDS ACCURACY REQUIREMENT:
+- All lesson plans MUST align strictly with current State of Georgia standards:
+  • ${ruleText}
+- Core Target Standard: ${standardText}
+- Target Learning Expectation / Subtopic (Iteration): ${expectationText}
+
+LEARNING TARGETS & MEASURABLE SUCCESS CRITERIA:
+- Learning Targets:
+  ${learningTargets.map(t => "• " + t).join("\n  ")}
+- Success Criteria:
+  ${successCriteria.map(c => "• " + c).join("\n  ")}
+${mathPromptBlock}
+OUR CLASSROOM CONTEXT & STUDENT DEMOGRAPHICS:
+1. Gifted / High Academic Readiness: [${demoGifted}]
+2. Executive Functioning / ADHD / Focus Support: [${demoEF}]
+3. Multilingual / English Learners: [${demoEL}]
+4. Students with Learning Differences / Accommodations: [${demoIEP}]
+5. General Education / Benchmark Learners: [${demoGenEd}]
+6. Other Classroom Context: [${demoOther}]
+
+ACCOUNTABLE TALK INTEGRATION (${bandData.label} — ${bandData.strategy}):
+- Embed structured Accountable Talk discussion moves (pressing for evidence, linking peer contributions, revoicing, and polite disagreement) using age-appropriate stems for ${grade}:
+  ${bandData.stems.join("\n  ")}
+
+Please generate a structured lesson design following the 4-STEP PLANNING WORKFLOW below:
+
+STEP 1: BARRIER & GOAL AUDIT
+- Confirm the Core Grade-Level Learning Goal, Learning Targets, and Success Criteria (ensuring cognitive rigor remains unchanged for ALL students).
+- Identify 3 potential environmental barriers in a traditional delivery of this standard (e.g., dense text barriers, fine-motor/handwriting fatigue, fixed quiet listening, lack of relevance).
+
+STEP 2: TIER 1 UDL 3.0 RAMP MENU (CAST ALIGNED)
+Provide a menu of universal options built into the environment for EVERYONE, categorized by the CAST UDL 3.0 Pillars:
+1. MULTIPLE MEANS OF ENGAGEMENT ("The Why"):
+   - Centering & Affirming Identity / Belonging
+   - Joy & Play / Low-Stakes Exploration
+   - Pacing & Executive Function
+2. MULTIPLE MEANS OF REPRESENTATION ("The What"):
+   - Authentic Diversity & Counter-Narratives
+   - Language & Cultural Ramps
+   - Multimodal Access
+3. MULTIPLE MEANS OF ACTION & EXPRESSION ("The How"):
+   - Varied Communication Modes
+   - Overcoming Biases in Assessment
+   - Accessible Systems
+
+STEP 3: GRADUAL RELEASE LESSON ARCHITECTURE & VERBATIM SCRIPT (60 MINUTES)
+Map out a 60-minute lesson flow integrating UDL 3.0 ramps, Accountable Talk, and IGNITE classroom management moves (Explicit Directions: Time/Movement/Voice/Participation, Cold Call with wait time, No Opt-Out loops, Check for Understanding, and Non-Invasive Interventions) using clean classroom segment headers:
+- Do Now (5 mins)
+- Hook (5 mins)
+- Direct Instruction (12 mins)
+- Guided Practice (16 mins)
+- Exit Ticket (15 mins - Multi-pathway choice menu)
+- Reflection (7 mins)
+
+STEP 4: MENTOR-RESIDENT IMPLEMENTATION CHECKLIST
+Provide a concise 3-question review checklist for the mentor teacher and resident to evaluate during co-planning:
+1. Standard Rigor Check
+2. Classroom Feasibility Check
+3. Roster Accommodation Check`;
+
+    document.getElementById("promptOutput").value = promptText;
+  }
+
+  function copyText(text, msg) {
+    const temp = document.createElement("textarea");
+    temp.value = text;
+    document.body.appendChild(temp);
+    temp.select();
+    temp.setSelectionRange(0, 99999);
+    try {
+      document.execCommand("copy");
+    } catch (err) {
+      if (navigator.clipboard) {
+        navigator.clipboard.writeText(text);
+      }
+    }
+    document.body.removeChild(temp);
+    showToast(msg);
+  }
+
+  function copyCurrentOutput() {
+    if (currentTab === "plan") {
+      const text = document.getElementById("planView").innerText;
+      copyText(text, "Lesson Plan copied to clipboard!");
+    } else {
+      const prompt = document.getElementById("promptOutput").value;
+      copyText(prompt, "AI Co-Planning Prompt copied to clipboard!");
+    }
+  }
+
+  function downloadAspx() {
+    const fullHtml = "<!DOCTYPE html>\n" + document.documentElement.outerHTML;
+    const blob = new Blob([fullHtml], { type: "text/html;charset=utf-8" });
+    const link = document.createElement("a");
+    link.href = URL.createObjectURL(blob);
+    link.download = "IGNITE_Master_Planner.aspx";
+    link.click();
+    URL.revokeObjectURL(link.href);
+    showToast("Downloaded IGNITE_Master_Planner.aspx for SharePoint!");
+  }
+
+  function downloadTxt() {
+    const text = currentTab === "plan"
+      ? document.getElementById("planView").innerText
+      : document.getElementById("promptOutput").value;
+    const filename = currentTab === "plan"
+      ? "IGNITE_Master_Lesson_Plan.txt"
+      : "IGNITE_AI_CoPlanning_Prompt.txt";
+    const blob = new Blob([text], { type: "text/plain;charset=utf-8" });
+    const link = document.createElement("a");
+    link.href = URL.createObjectURL(blob);
+    link.download = filename;
+    link.click();
+    URL.revokeObjectURL(link.href);
+    showToast("Downloaded " + filename);
+  }
+
+  function launchAI(platform) {
+    const prompt = document.getElementById("promptOutput").value;
+    copyText(prompt, "Prompt copied! Paste into " + platform.toUpperCase() + " and attach your files.");
+    const urls = {
+      chatgpt: "https://chatgpt.com",
+      claude: "https://claude.ai",
+      copilot: "https://copilot.microsoft.com"
+    };
+    window.open(urls[platform], "_blank");
+  }
+
+  function resetForm() {
+    document.getElementById("gradeLevel").value = "Kindergarten";
+    document.getElementById("contentArea").value = "Mathematics";
+    document.getElementById("demoGifted").value = "";
+    document.getElementById("demoEF").value = "";
+    document.getElementById("demoEL").value = "";
+    document.getElementById("demoIEP").value = "";
+    document.getElementById("demoGenEd").value = "";
+    document.getElementById("demoOther").value = "";
+
+    const checks = document.querySelectorAll(".mp-check");
+    checks.forEach((cb, i) => {
+      cb.checked = (i === 0 || i === 2 || i === 3);
+    });
+    document.getElementById("mathFrameworkFocus").value = "Both Frameworks (Mathematical Modeling & Statistical Reasoning)";
+
+    handleGradeOrContentChange();
+    showToast("Form reset to defaults!");
+  }
+
+  function showToast(msg) {
+    const toast = document.getElementById("toast");
+    toast.innerText = msg;
+    toast.style.display = "block";
+    clearTimeout(window._toastTimeout);
+    window._toastTimeout = setTimeout(() => {
+      toast.style.display = "none";
+    }, 2800);
+  }
+
+  window.onload = function() {
+    handleGradeOrContentChange();
+  };
+</script>
+</body>
+</html>
