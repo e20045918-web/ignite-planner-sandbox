@@ -543,6 +543,31 @@
       text-decoration: underline;
     }
 
+    /* Boundary Guardrail Box in Plan Output */
+    .boundary-guardrail-panel {
+      background-color: var(--amber-50);
+      border: 1px solid var(--amber-200);
+      border-left: 4px solid var(--amber-700);
+      padding: 12px 14px;
+      border-radius: var(--radius-sm);
+      margin-bottom: 18px;
+      font-size: 0.85rem;
+      color: #78350f;
+    }
+
+    .boundary-guardrail-panel h3 {
+      font-size: 0.83rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: #92400e;
+      margin-bottom: 5px;
+    }
+
+    .boundary-guardrail-panel ul {
+      padding-left: 18px;
+      margin-top: 4px;
+    }
+
     /* Segment Blocks */
     .segment-block {
       margin-bottom: 20px;
@@ -806,7 +831,24 @@
         <!-- Custom / Paste Expectation Input -->
         <div class="form-group">
           <label for="customExpectationInput">Selected or Custom Expectation / Subtopic <span class="hint-text">(Editable)</span></label>
-          <textarea id="customExpectationInput" rows="2" oninput="generateAll()" placeholder="e.g., K.NR.1.1 Count up to 20 objects in a variety of structured arrangements"></textarea>
+          <textarea id="customExpectationInput" rows="2" oninput="handleManualTargetRefresh()" placeholder="e.g., K.NR.1.1 Count up to 20 objects in a variety of structured arrangements"></textarea>
+        </div>
+
+        <!-- Vertical Progression Boundary / Do-Not-Teach Guardrail -->
+        <div class="form-group">
+          <label for="boundaryGuardrailInput">Vertical Progression Boundary <span class="hint-text">(What NOT to over-teach)</span></label>
+          <textarea id="boundaryGuardrailInput" rows="2" oninput="generateAll()" placeholder="e.g., Stay strictly within counting/cardinality up to 20; do NOT introduce place-value grouping or addition equations from later standards."></textarea>
+        </div>
+
+        <!-- Editable Learning Target & Success Criteria -->
+        <div class="form-group">
+          <label for="learningTargetInput">Learning Target ("I can...") <span class="hint-text">(Auto-populated &amp; Editable)</span></label>
+          <textarea id="learningTargetInput" rows="2" oninput="generateAll()"></textarea>
+        </div>
+
+        <div class="form-group">
+          <label for="successCriteriaInput">Success Criteria ("I know I have it when...") <span class="hint-text">(One per line)</span></label>
+          <textarea id="successCriteriaInput" rows="3" oninput="generateAll()"></textarea>
           <div id="gaRuleBanner" class="info-strip">
             Alignment Rule: Uses Georgia's K-12 Mathematics Standards.
           </div>
@@ -911,9 +953,21 @@
     <main class="output-panel">
       <div class="toolbar">
         <div class="tab-switcher">
-          <button type="button" id="tabPlanBtn" class="tab-btn active" onclick="switchTab('plan')">Full Scripted Lesson Plan</button>
-          <button type="button" id="tabPromptBtn" class="tab-btn" onclick="switchTab('prompt')">AI Co-Planning Prompt</button>
+          <button type="button" id="tabPlanBtn" class="tab-btn active" onclick="switchTab('plan')">60-Minute Scripted Lesson Plan</button>
+          <button type="button" id="tabPromptBtn" class="tab-btn" onclick="switchTab('prompt')">Copyable AI Prompt</button>
         </div>
+
+        <div class="btn-row">
+          <button type="button" class="btn btn-primary" onclick="copyLessonPlan()">Copy Lesson Plan</button>
+          <button type="button" class="btn btn-secondary" onclick="copyAiPrompt()">Copy AI Prompt</button>
+          <button type="button" class="btn btn-secondary" onclick="downloadTxt()">Download .TXT</button>
+          <button type="button" class="btn btn-secondary" onclick="downloadAspx()">Download .ASPX</button>
+        </div>
+      </div>
+
+      <div class="reminder-box">
+        <strong>Co-Planning Upload Note:</strong> When pasting the <strong>Copyable AI Prompt</strong> into your AI tool, attach any ILPs, tasks, or unit progression documents. The prompt instructs the AI to check for attachments before generating.
+      </div>
 
         <div class="btn-row">
           <button type="button" id="copyPrimaryBtn" class="btn btn-primary" onclick="copyCurrentOutput()">Copy Lesson Plan</button>
@@ -1784,6 +1838,34 @@
     body.style.display = body.style.display === "none" ? "block" : "none";
   }
 
+  function getDefaultBoundaryNote(grade, content, standardText, expectationText) {
+    const code = (expectationText.split(" ")[0] || standardText.split(" ")[0] || "").replace(/[^A-Z0-9.\-]/gi, "");
+    if (content === "Mathematics") {
+      return `Focus 100% of instruction on the conceptual depth, visual representations, and reasoning of ${code || "this standard"}. Do NOT introduce algorithms, abstract shortcuts, or concepts belonging to subsequent standards or later grade levels in the vertical progression.`;
+    }
+    if (content === "English Language Arts (ELA)") {
+      return `Maintain strict alignment to the exact cognitive demand of ${code || "this standard"}. Do NOT pull in writing genres, rhetorical structures, or multi-text synthesis expectations reserved for later standards or grade bands.`;
+    }
+    return `Stay strictly within the observable concepts, vocabulary, and boundary of ${code || "this standard"} for ${grade}. Do NOT accelerate into later-unit or next-grade standards.`;
+  }
+
+  function syncTargetsAndBoundariesToInputs() {
+    const grade = document.getElementById("gradeLevel").value;
+    const content = document.getElementById("contentArea").value;
+    const standardText = document.getElementById("customStandardInput").value.trim() || `${grade} ${content} Standard`;
+    const expectationText = document.getElementById("customExpectationInput").value.trim() || standardText;
+
+    const { learningTargets, successCriteria } = buildTargetsAndCriteria(grade, content, standardText, expectationText);
+    document.getElementById("learningTargetInput").value = learningTargets.join(" ");
+    document.getElementById("successCriteriaInput").value = successCriteria.join("\n");
+    document.getElementById("boundaryGuardrailInput").value = getDefaultBoundaryNote(grade, content, standardText, expectationText);
+  }
+
+  function handleManualTargetRefresh() {
+    syncTargetsAndBoundariesToInputs();
+    generateAll();
+  }
+
   function handleGradeOrContentChange() {
     const grade = document.getElementById("gradeLevel").value;
     const content = document.getElementById("contentArea").value;
@@ -1800,8 +1882,10 @@
     // Highlight GaDOE Math Hub when Mathematics is selected
     const mathCard = document.getElementById("mathHubCard");
     if (content === "Mathematics") {
+      mathCard.style.display = "block";
       mathCard.classList.add("math-hub-highlight");
     } else {
+      mathCard.style.display = "none";
       mathCard.classList.remove("math-hub-highlight");
     }
 
@@ -1842,6 +1926,7 @@
       stdSelect.value = "custom";
       document.getElementById("customStandardInput").value = "";
       populateExpectations([]);
+      syncTargetsAndBoundariesToInputs();
       generateAll();
     }
   }
@@ -1854,6 +1939,7 @@
       document.getElementById("customStandardInput").value = "";
       document.getElementById("customStandardInput").focus();
       populateExpectations([]);
+      syncTargetsAndBoundariesToInputs();
     } else {
       const idx = parseInt(val, 10);
       const selectedObj = currentStandardsList[idx];
@@ -1869,7 +1955,7 @@
     const expSelect = document.getElementById("expectationSelect");
     expSelect.innerHTML = "";
 
-    expectations.forEach((exp, idx) => {
+    expectations.forEach((exp) => {
       const opt = document.createElement("option");
       opt.value = exp;
       opt.textContent = exp;
@@ -1888,6 +1974,7 @@
       expSelect.value = "custom";
       document.getElementById("customExpectationInput").value = "";
     }
+    syncTargetsAndBoundariesToInputs();
   }
 
   function handleExpectationChange() {
@@ -1899,6 +1986,7 @@
     } else {
       document.getElementById("customExpectationInput").value = val;
     }
+    syncTargetsAndBoundariesToInputs();
     generateAll();
   }
 
@@ -1910,7 +1998,7 @@
   }
 
   function buildTargetsAndCriteria(grade, content, standardText, expectationText) {
-    // Strip standard code prefix if present for cleaner "I Can" phrasing
+    // Strip standard code prefix if present for cleaner "I can..." phrasing
     const cleanFocus = expectationText
       .replace(/^[A-Z0-9.\-]+(?:\s*•\s*[A-Z0-9.\-]+)?\s*[-–:]?\s*/i, "")
       .replace(/\.$/, "");
@@ -1919,41 +2007,42 @@
       ? cleanFocus.charAt(0).toLowerCase() + cleanFocus.slice(1)
       : "demonstrate mastery of " + standardText;
 
+    const codeLabel = expectationText.split(" ")[0] || standardText.split(" ")[0] || "this standard";
+
     const learningTargets = [
-      `I can ${focusPhrase} accurately in ${grade} ${content}.`,
-      `I can explain my reasoning and justify my claims with specific evidence during peer Accountable Talk.`
+      `I can ${focusPhrase}.`
     ];
 
     let successCriteria = [];
     if (content === "Mathematics") {
       successCriteria = [
-        `I can represent and solve problems aligned to ${expectationText.split(" ")[0] || standardText.split(" ")[0]} using visual models, equations, or mathematical representations.`,
-        `I can explain why my mathematical strategy works and critique or build upon a partner's reasoning using Accountable Talk stems.`,
-        `I can verify the accuracy and precision of my final solution on my Exit Ticket.`
+        `I know I have it when I can model and solve tasks aligned strictly to ${codeLabel} using accurate grade-level representations.`,
+        `I know I have it when I can justify why my strategy works and respond to a peer's reasoning using Accountable Talk stems.`,
+        `I know I have it when I demonstrate independent accuracy on the Exit Ticket within the scope of ${codeLabel}.`
       ];
     } else if (content === "English Language Arts (ELA)") {
       successCriteria = [
-        `I can locate and cite specific textual details or quotes that support my analysis.`,
-        `I can connect my ideas to a classmate's contribution using Accountable Talk sentence stems.`,
-        `I can communicate a complete, grade-level response through my chosen Exit Ticket pathway.`
+        `I know I have it when I can locate and cite explicit evidence from the text to satisfy ${codeLabel}.`,
+        `I know I have it when I can build on or question a peer's textual evidence using Accountable Talk stems.`,
+        `I know I have it when I complete my Exit Ticket demonstrating mastery of ${codeLabel}.`
       ];
     } else if (content === "Science") {
       successCriteria = [
-        `I can ask investigative questions, analyze observations/data, and construct a scientific explanation using evidence.`,
-        `I can use academic science vocabulary and Accountable Talk stems to justify my claims with peers.`,
-        `I can demonstrate accurate understanding of the core phenomenon on my Exit Ticket.`
+        `I know I have it when I can analyze observations or models to explain the phenomenon in ${codeLabel}.`,
+        `I know I have it when I can defend my scientific claim with evidence during Accountable Talk.`,
+        `I know I have it when I accurately complete my Exit Ticket aligned to ${codeLabel}.`
       ];
     } else if (content === "Social Studies") {
       successCriteria = [
-        `I can analyze primary/secondary sources, maps, or historical events using specific evidence.`,
-        `I can compare perspectives and build on peer arguments respectfully during Accountable Talk.`,
-        `I can synthesize my historical/civic understanding on my Exit Ticket.`
+        `I know I have it when I can analyze sources or historical context using evidence tied to ${codeLabel}.`,
+        `I know I have it when I can connect my reasoning to a classmate's perspective using Accountable Talk stems.`,
+        `I know I have it when I demonstrate full understanding of ${codeLabel} on my Exit Ticket.`
       ];
     } else {
       successCriteria = [
-        `I can accurately demonstrate the target skill/concept outlined in ${standardText.split(" ")[0]}.`,
-        `I can give and receive evidence-based peer feedback using Accountable Talk stems.`,
-        `I can complete my Exit Ticket demonstrating independent mastery.`
+        `I know I have it when I can accurately execute the core skill in ${codeLabel}.`,
+        `I know I have it when I can explain my choices and give peer feedback using Accountable Talk stems.`,
+        `I know I have it when I demonstrate mastery of ${codeLabel} on my Exit Ticket.`
       ];
     }
 
@@ -1967,9 +2056,6 @@
 
     document.getElementById("tabPlanBtn").classList.toggle("active", tab === "plan");
     document.getElementById("tabPromptBtn").classList.toggle("active", tab === "prompt");
-
-    document.getElementById("copyPrimaryBtn").innerText =
-      tab === "plan" ? "Copy Lesson Plan" : "Copy AI Prompt";
   }
 
   function generateAll() {
@@ -1979,12 +2065,24 @@
     const bandData = accountableTalkBands[bandKey];
 
     const stdVal = document.getElementById("customStandardInput").value.trim();
-    const standardText = stdVal !== "" ? stdVal : "[Selected Georgia Standard for " + grade + " " + content + "]";
+    const standardText = stdVal !== "" ? stdVal : `[Selected Georgia Standard for ${grade} ${content}]`;
 
     const expVal = document.getElementById("customExpectationInput").value.trim();
-    const expectationText = expVal !== "" ? expVal : "[Selected Expectation / Subtopic]";
+    const expectationText = expVal !== "" ? expVal : `[Selected Expectation / Subtopic]`;
+    const shortCode = (expectationText.split(" ")[0] || standardText.split(" ")[0] || "Target Standard").replace(/[^A-Z0-9.\-]/gi, "");
 
-    const { learningTargets, successCriteria } = buildTargetsAndCriteria(grade, content, standardText, expectationText);
+    const ltRaw = document.getElementById("learningTargetInput").value.trim();
+    const learningTargetText = ltRaw !== "" ? ltRaw : `I can master ${expectationText}.`;
+
+    const scRaw = document.getElementById("successCriteriaInput").value.trim();
+    const successCriteriaList = scRaw !== ""
+      ? scRaw.split("\n").map(line => line.trim()).filter(Boolean)
+      : [`I know I have it when I demonstrate mastery of ${shortCode}.`];
+
+    const boundaryRaw = document.getElementById("boundaryGuardrailInput").value.trim();
+    const boundaryText = boundaryRaw !== ""
+      ? boundaryRaw
+      : getDefaultBoundaryNote(grade, content, standardText, expectationText);
 
     const selectedMPs = getSelectedMPs();
     const mathFrameworkFocus = document.getElementById("mathFrameworkFocus").value;
@@ -1997,42 +2095,51 @@
     const demoOther = document.getElementById("demoOther").value.trim() || "e.g., Urban setting, predominantly Black students, co-taught classroom";
 
     const stemsHtml = bandData.stems.map(s => `<li>${s}</li>`).join("");
-    const ltHtml = learningTargets.map(t => `<li>${t}</li>`).join("");
-    const scHtml = successCriteria.map(c => `<li>${c}</li>`).join("");
+    const scHtml = successCriteriaList.map(c => `<li>${c}</li>`).join("");
 
     // Conditional Math Frameworks & Video Pedagogy Section
     const mathSectionHtml = content === "Mathematics" ? `
       <div class="math-pedagogy-panel">
-        <h3>GaDOE K-12 Mathematics Frameworks &amp; Pedagogy Resources</h3>
-        <p style="margin-bottom: 6px;"><strong>Target Mathematical Practices:</strong> ${selectedMPs.join(" | ")}</p>
-        <p style="margin-bottom: 6px;"><strong>Framework Integration (${mathFrameworkFocus}):</strong><br>
-        • <em>Mathematical Modeling Cycle:</em> Explore real-life mathematical situations &rarr; Gather info, make assumptions &amp; define variables &rarr; Create model &amp; arrive at solution &rarr; Analyze &amp; revise models &rarr; Evaluate model &amp; validate conclusions.<br>
-        • <em>Statistical Reasoning Process:</em> I. Ask (Formulate statistical investigative questions) &rarr; II. Collect &amp; Consider data &rarr; III. Analyze data &rarr; IV. Interpret results.</p>
-        <p><strong>Pedagogy &amp; Content Knowledge Video/Support Links:</strong><br>
-        • <a href="https://www.gpb.org/education" target="_blank" rel="noopener noreferrer">GPB Education Mathematics Pedagogy &amp; Content Knowledge Videos (gpb.org/education)</a><br>
-        • <a href="https://inspire.gadoe.org/courses/Mathematics" target="_blank" rel="noopener noreferrer">GaDOE Inspire Mathematics Repository &amp; Student Support Documents (inspire.gadoe.org/courses/Mathematics)</a></p>
+        <h3>GaDOE K-12 Mathematics Frameworks &amp; Progression Resources</h3>
+        <p style="margin-bottom: 5px;"><strong>Mathematical Practices:</strong> ${selectedMPs.join(" | ")}</p>
+        <p style="margin-bottom: 5px;"><strong>Framework Focus (${mathFrameworkFocus}):</strong><br>
+        • <em>Mathematical Modeling:</em> Explore real-life situation &rarr; Gather info &amp; define variables &rarr; Create model &amp; solve &rarr; Analyze &amp; revise &rarr; Evaluate &amp; validate conclusions.<br>
+        • <em>Statistical Reasoning:</em> I. Ask investigative questions &rarr; II. Collect &amp; consider data &rarr; III. Analyze data &rarr; IV. Interpret results.</p>
+        <p><strong>Pedagogy &amp; Progression Links:</strong>
+        <a href="https://inspire.gadoe.org/courses/Mathematics" target="_blank" rel="noopener noreferrer">GaDOE Inspire Mathematics (Progression &amp; Student Supports)</a> |
+        <a href="https://www.gpb.org/education" target="_blank" rel="noopener noreferrer">GPB Education Pedagogy Videos</a></p>
       </div>
     ` : "";
 
-    // Build Tab 1: Full Scripted Lesson Plan (Clean Segment Headers)
+    // Build Tab 1: Streamlined 60-Minute Scripted Lesson Plan
     const planHtml = `
       <div class="plan-title">IGNITE Master Lesson Plan: ${grade} ${content}</div>
       <div class="meta-strip">
         <span>Grade: ${grade}</span>
         <span>Content: ${content}</span>
+        <span>Focus: ${shortCode}</span>
         <span>Duration: 60 Minutes</span>
       </div>
 
-      <div style="background-color: #f8fafc; border: 1px solid #e2e8f0; padding: 12px 14px; border-radius: 6px; margin-bottom: 14px; font-size: 0.88rem;">
+      <div style="background-color: #f8fafc; border: 1px solid #e2e8f0; padding: 11px 14px; border-radius: 6px; margin-bottom: 14px; font-size: 0.87rem;">
         <div style="margin-bottom: 4px;"><strong>Georgia Standard:</strong> ${standardText}</div>
         <div><strong>Target Expectation / Subtopic:</strong> ${expectationText}</div>
       </div>
 
-      <!-- Learning Targets & Success Criteria -->
+      <!-- Standard Boundary & Progression Guardrail -->
+      <div class="boundary-guardrail-panel">
+        <h3>Standard Boundary &amp; Progression Guardrail (Depth Over Breadth)</h3>
+        <ul>
+          <li><strong>100% Standard Depth:</strong> Every minute of modeling, discourse, and practice targets the exact conceptual understanding and vocabulary of <strong>${shortCode}</strong>.</li>
+          <li><strong>Strict Progression Boundary (No Over-Teaching):</strong> ${boundaryText}</li>
+        </ul>
+      </div>
+
+      <!-- Learning Target & Success Criteria -->
       <div class="targets-grid">
         <div class="target-card">
-          <h3>Learning Targets</h3>
-          <ul>${ltHtml}</ul>
+          <h3>Learning Target</h3>
+          <p style="font-weight: 700; color: var(--navy-900);">${learningTargetText}</p>
         </div>
         <div class="target-card">
           <h3>Success Criteria</h3>
@@ -2046,20 +2153,20 @@
       <div class="segment-block">
         <div class="segment-head">
           <span class="segment-name">Do Now</span>
-          <span class="segment-duration">00:00 – 00:05 (5 Mins)</span>
+          <span class="segment-duration">5 Mins (00:00 – 00:05)</span>
         </div>
         <div class="tmvp-bar">
-          <div><strong>Time</strong>3 Minutes (Visual Timer)</div>
+          <div><strong>Time</strong>3-Min Timer</div>
           <div><strong>Movement</strong>Seated at Desk</div>
           <div><strong>Voice</strong>Level 0 (Silent)</div>
           <div><strong>Participation</strong>Independent Entry</div>
         </div>
         <div class="script-box">
-          <strong>Verbatim Teacher Script (Explicit Directions):</strong><br>
-          "When the visual timer starts, you have 3 minutes to complete the Do Now on your desk. <strong>Step 1:</strong> Read or inspect the warm-up problem aligned to our target. <strong>Step 2:</strong> Circle or highlight key information. <strong>Step 3:</strong> Record your initial work in your notebook. Silently and independently. Begin."
+          <strong>Teacher Script (Explicit Directions):</strong><br>
+          "You have 3 minutes to complete the ${shortCode} warm-up on your desk. <strong>Step 1:</strong> Read the prompt carefully. <strong>Step 2:</strong> Mark the key information needed for ${shortCode}. <strong>Step 3:</strong> Record your initial thinking in your notebook. Level 0 voice, seated at your desk. Begin."
         </div>
-        <p style="font-size: 0.85rem; color: var(--slate-700);">
-          <strong>Active Monitoring &amp; Non-Invasive Interventions:</strong> Teacher circulates with a tracking clipboard immediately. Uses positive narration (<em>"Table 2 has pencils moving silently"</em>) and non-verbal proximity cues (gentle tap beside Step 1 or highlighter cue) without interrupting instructional momentum.
+        <p style="font-size: 0.84rem; color: var(--slate-700);">
+          <strong>In-Flight Coaching &amp; Non-Invasive Interventions:</strong> Circulate with a tracking clipboard. Use positive narration (<em>"Row 2 is tracking straight to Step 1"</em>) and non-verbal proximity cues (gentle tap beside Step 1) without breaking instructional flow.
         </p>
       </div>
 
@@ -2067,13 +2174,13 @@
       <div class="segment-block">
         <div class="segment-head">
           <span class="segment-name">Hook</span>
-          <span class="segment-duration">00:05 – 00:10 (5 Mins)</span>
+          <span class="segment-duration">5 Mins (00:05 – 00:10)</span>
         </div>
         <div class="script-box">
-          <strong>Verbatim Teacher Script (Real-World Connection &amp; Cold Call):</strong><br>
-          "Look at the real-world scenario projected on the board. Take 5 seconds of silent think time to decide how you would approach this situation... 5, 4, 3, 2, 1. <strong>[Cold Call: Student A]</strong>, what is your first observation?"<br><br>
-          <em>[Student A shares]</em><br><br>
-          "Precise praise to [Student A] for explaining your reasoning clearly! <strong>[Cold Call: Student B]</strong>, how does [Student A]'s observation connect to our Learning Target today?"
+          <strong>Teacher Script (Focused Anchor &amp; Cold Call):</strong><br>
+          "Look at the real-world example projected on the board. Take 5 seconds of silent think time: What do you notice about how this problem works? ... 5, 4, 3, 2, 1. <strong>[Cold Call: Student A]</strong>, share your observation."<br>
+          <em>[Student A responds]</em><br>
+          "Sharp observation, [Student A]. <strong>[Cold Call: Student B]</strong>, how does that connect directly to our Learning Target: <em>'${learningTargetText}'</em>?"
         </div>
       </div>
 
@@ -2081,20 +2188,20 @@
       <div class="segment-block">
         <div class="segment-head">
           <span class="segment-name">Direct Instruction</span>
-          <span class="segment-duration">00:10 – 00:22 (12 Mins)</span>
+          <span class="segment-duration">12 Mins (00:10 – 00:22)</span>
         </div>
-        <p style="font-size: 0.85rem; color: var(--slate-700); margin-bottom: 6px;">
-          <strong>Multimodal Modeling:</strong> Teacher models <em>${expectationText}</em> using visual representations, color-coded steps, audio/read-aloud support, and a visible 3-step checklist posted for all learners.
+        <p style="font-size: 0.84rem; color: var(--slate-700); margin-bottom: 6px;">
+          <strong>Focused Modeling (Within ${shortCode} Scope):</strong> Model <em>${expectationText}</em> using visual representations, color-coded steps, audio/read-aloud support, and a posted 3-step checklist—avoiding any premature terminology or shortcuts from later standards.
         </p>
         <div class="script-box">
-          <strong>Verbatim Teacher Script (Check for Understanding &amp; No Opt-Out Loop):</strong><br>
-          <strong>Teacher:</strong> "Watch how I apply Step 2 of our checklist to this model. <strong>[Cold Call: Student C]</strong>, why did I choose this specific evidence/operation before moving to Step 3?"<br>
+          <strong>Teacher Script (Check for Understanding &amp; No Opt-Out):</strong><br>
+          <strong>Teacher:</strong> "Watch how I complete Step 2 using only the grade-level representation for ${shortCode}. <strong>[Cold Call: Student C]</strong>, why did I justify this step before moving on?"<br>
           <strong>Student C:</strong> "I'm not sure."<br>
-          <strong>Teacher (No Opt-Out):</strong> "Stick with me, [Student C]. Look at our posted checklist: Does Step 2 ask us to identify the core relationship first, or jump straight to the final summary?"<br>
-          <strong>Student C:</strong> "Identify the core relationship first."<br>
-          <strong>Teacher:</strong> "Spot on! Now put that into a complete sentence for the class: Why did I do that step first?"<br>
-          <strong>Student C:</strong> "You did that step first because our checklist says to identify the core relationship before summarizing."<br>
-          <strong>Teacher:</strong> "100% accurate. Thank you for sticking with it."
+          <strong>Teacher (No Opt-Out):</strong> "Stay with me, [Student C]. Look at Step 2 on our checklist: Does it ask us to explain the relationship shown in our model first?"<br>
+          <strong>Student C:</strong> "Yes, explain the relationship first."<br>
+          <strong>Teacher:</strong> "Exactly. Put that in a full sentence: Why did I pause here?"<br>
+          <strong>Student C:</strong> "You paused because Step 2 requires explaining the relationship in the model first."<br>
+          <strong>Teacher:</strong> "100% locked in. Thank you."
         </div>
       </div>
 
@@ -2102,25 +2209,25 @@
       <div class="segment-block">
         <div class="segment-head">
           <span class="segment-name">Guided Practice</span>
-          <span class="segment-duration">00:22 – 00:38 (16 Mins)</span>
+          <span class="segment-duration">15 Mins (00:22 – 00:37)</span>
         </div>
         <div class="tmvp-bar">
-          <div><strong>Time</strong>10 Minutes Collaborative</div>
-          <div><strong>Movement</strong>Partner / Small-Group Huddle</div>
-          <div><strong>Voice</strong>Level 1–2 (Table Talk)</div>
+          <div><strong>Time</strong>10 Mins Collaborative</div>
+          <div><strong>Movement</strong>Pairs / Teacher Huddle</div>
+          <div><strong>Voice</strong>Level 1–2 (Partner Talk)</div>
           <div><strong>Participation</strong>Accountable Talk Stems</div>
         </div>
-        <p style="font-size: 0.85rem; color: var(--slate-700);">
-          <strong>Collaborative Formats:</strong> Students work in pairs, triads, or join a teacher-led scaffolded huddle at the small-group table.
+        <p style="font-size: 0.84rem; color: var(--slate-700);">
+          <strong>Flexible Formats:</strong> Students work in pairs/triads or join a teacher-led small-group huddle for scaffolded practice on ${shortCode}.
         </p>
         <div class="at-stems-card">
-          <strong>Accountable Talk Discussion Moves &amp; Stems (${bandData.label} — ${bandData.strategy}):</strong>
+          <strong>Accountable Talk (${bandData.label} — ${bandData.strategy}):</strong>
           <ul>${stemsHtml}</ul>
         </div>
         <div class="script-box">
-          <strong>Verbatim Teacher Script (Evidence Pressing, Linking &amp; Mid-Point CFU):</strong><br>
-          "During partner discussion, every claim must be supported with evidence using our projected Accountable Talk stems. <em>[Teacher circulates and facilitates]</em> I heard [Student D] build on [Student E]'s evidence—who can connect their group's reasoning to what [Student D] just shared?"<br><br>
-          <strong>Mid-Point Check for Understanding:</strong> "Pause in 3, 2, 1. Show me a <strong>Fist-to-Five</strong> on your chest against our Success Criteria: How confident are you to complete the Exit Ticket independently? (1 = Need teacher huddle, 5 = Ready)."
+          <strong>Teacher Script (Evidence Pressing, Peer Linking &amp; CFU):</strong><br>
+          "Every claim in your pair must cite evidence tied directly to ${shortCode} using our Accountable Talk stems. <em>[Teacher circulates]</em> [Student D] just used evidence to challenge [Student E]'s model—<strong>[Cold Call: Student F]</strong>, how would you link your group's work to what [Student D] just proved?"<br>
+          <strong>Mid-Point CFU:</strong> "Pause in 3, 2, 1. Show a <strong>Fist-to-Five</strong> against our Success Criteria: How ready are you for the ${shortCode} Exit Ticket? (1 = Join teacher huddle, 5 = Ready)."
         </div>
       </div>
 
@@ -2128,15 +2235,15 @@
       <div class="segment-block">
         <div class="segment-head">
           <span class="segment-name">Exit Ticket</span>
-          <span class="segment-duration">00:38 – 00:53 (15 Mins)</span>
+          <span class="segment-duration">15 Mins (00:37 – 00:52)</span>
         </div>
-        <p style="font-size: 0.85rem; color: var(--slate-700); margin-bottom: 6px;">
-          <strong>Universal Choice Pathways (Unchanged Grade-Level Rigor):</strong> Students choose one mode of expression to demonstrate the Success Criteria:
+        <p style="font-size: 0.84rem; color: var(--slate-700); margin-bottom: 6px;">
+          <strong>Expression Pathways (100% Aligned to ${shortCode} Success Criteria):</strong> Students choose one pathway to demonstrate mastery without altering grade-level cognitive demand:
         </p>
-        <ul style="font-size: 0.85rem; padding-left: 20px; color: var(--slate-700);">
-          <li><strong>Pathway A (Written / Symbolic):</strong> Complete the standard-aligned task using optional sentence frames and showing all supporting evidence/steps.</li>
-          <li><strong>Pathway B (Audio Explanation):</strong> Record a 60–90 second oral explanation justifying the solution/claim with explicit evidence.</li>
-          <li><strong>Pathway C (Visual Model / Diagram):</strong> Create a labeled visual representation, graph, or concept map demonstrating full mastery.</li>
+        <ul style="font-size: 0.84rem; padding-left: 20px; color: var(--slate-700);">
+          <li><strong>Pathway 1 (Written / Symbolic):</strong> Complete the ${shortCode} task showing full step-by-step reasoning using optional sentence frames.</li>
+          <li><strong>Pathway 2 (Audio Explanation):</strong> Record a 60–90 second oral justification proving how your answer satisfies the Success Criteria.</li>
+          <li><strong>Pathway 3 (Visual Model / Annotated Diagram):</strong> Construct a labeled visual representation demonstrating full mastery of ${shortCode}.</li>
         </ul>
       </div>
 
@@ -2144,18 +2251,18 @@
       <div class="segment-block">
         <div class="segment-head">
           <span class="segment-name">Reflection</span>
-          <span class="segment-duration">00:53 – 01:00 (7 Mins)</span>
+          <span class="segment-duration">8 Mins (00:52 – 01:00)</span>
         </div>
         <div class="script-box">
-          <strong>Verbatim Teacher Script (Closure &amp; Metacognition):</strong><br>
-          "Look back at our Success Criteria on the board. Take 60 seconds to write or circle which Success Criterion you nailed today and which Accountable Talk stem helped you deepen your thinking. <strong>[Cold Call: 2 Students]</strong> to share out before dismissal."
+          <strong>Teacher Script (Success Criteria Check &amp; Closure):</strong><br>
+          "Review our Success Criteria on the board. Take 60 seconds to circle the criterion you mastered for ${shortCode} and star the Accountable Talk stem that helped you prove your thinking. <strong>[Cold Call: 2 Students]</strong> to share out before dismissal."
         </div>
       </div>
 
-      <!-- Classroom Roster & Proactive Tier 1 Supports -->
+      <!-- Tier 1 Differentiation Matrix -->
       <div class="segment-block">
         <div class="segment-head">
-          <span class="segment-name">Classroom Roster &amp; Proactive Tier 1 Supports</span>
+          <span class="segment-name">Tier 1 Differentiation Matrix (Depth Within ${shortCode})</span>
         </div>
         <table class="roster-table">
           <thead>
@@ -2166,24 +2273,20 @@
           </thead>
           <tbody>
             <tr>
-              <td><strong>Gifted / High Readiness</strong><br><span style="font-size: 0.78rem; color: var(--slate-500);">${demoGifted}</span></td>
-              <td>Extension counter-example prompts, multi-step modeling challenges, and peer discussion facilitation roles.</td>
+              <td><strong>Multilingual Learners (ELs)</strong><br><span style="font-size: 0.77rem; color: var(--slate-500);">${demoEL}</span></td>
+              <td>Visual vocabulary cards for ${shortCode}, audio read-aloud tracks, grade-banded Accountable Talk stems, and bilingual peer supports.</td>
             </tr>
             <tr>
-              <td><strong>Executive Functioning / ADHD</strong><br><span style="font-size: 0.78rem; color: var(--slate-500);">${demoEF}</span></td>
-              <td>Visual 3-step checklists, countdown timers, chunked milestones, and non-verbal proximity redirection.</td>
+              <td><strong>IEP / 504 / Executive Functioning</strong><br><span style="font-size: 0.77rem; color: var(--slate-500);">${demoIEP} | ${demoEF}</span></td>
+              <td>Visual 3-step checklists, countdown timers, pre-formatted graphic organizers, speech-to-text/audio Exit Ticket pathway, and non-verbal proximity cues.</td>
             </tr>
             <tr>
-              <td><strong>Multilingual / English Learners</strong><br><span style="font-size: 0.78rem; color: var(--slate-500);">${demoEL}</span></td>
-              <td>Visual picture glossaries, audio read-aloud tracks, grade-banded Accountable Talk stems, and translanguaging partner options.</td>
+              <td><strong>Gifted / High Readiness</strong><br><span style="font-size: 0.77rem; color: var(--slate-500);">${demoGifted}</span></td>
+              <td><strong>Depth Within ${shortCode} (No Acceleration Ahead):</strong> Error-analysis critiques, non-routine justification tasks, and counter-example challenges strictly within ${shortCode}.</td>
             </tr>
             <tr>
-              <td><strong>IEP / 504 / Learning Differences</strong><br><span style="font-size: 0.78rem; color: var(--slate-500);">${demoIEP}</span></td>
-              <td>Speech-to-text / audio Exit Ticket pathway, pre-formatted graphic organizers, and construct-relevant rubrics.</td>
-            </tr>
-            <tr>
-              <td><strong>Benchmark &amp; Classroom Context</strong><br><span style="font-size: 0.78rem; color: var(--slate-500);">${demoGenEd} | ${demoOther}</span></td>
-              <td>Culturally affirming real-world hooks, structured partner discourse, and universal access to all classroom scaffolds.</td>
+              <td><strong>Benchmark &amp; Classroom Context</strong><br><span style="font-size: 0.77rem; color: var(--slate-500);">${demoGenEd} | ${demoOther}</span></td>
+              <td>Culturally affirming real-world anchors, structured partner discourse, and universal access to all classroom scaffolds.</td>
             </tr>
           </tbody>
         </table>
@@ -2192,87 +2295,67 @@
 
     document.getElementById("planView").innerHTML = planHtml;
 
-    // Build Tab 2: AI Co-Planning Prompt
+    // Build Tab 2: Streamlined Copyable AI Co-Planning Prompt
     const ruleText = contentAlignmentRules[content] || "Use current State of Georgia standards.";
     const mathPromptBlock = content === "Mathematics" ? `
-GADOE K-12 MATHEMATICS FRAMEWORKS & PEDAGOGY REFERENCES:
+GADOE K-12 MATHEMATICS FRAMEWORKS & PROGRESSION REFERENCES:
 - Target Standards for Mathematical Practice: ${selectedMPs.join("; ")}
-- Primary Framework Cycle: ${mathFrameworkFocus}
-  • Mathematical Modeling 5-Step Cycle: Explore real-life situations -> Gather info, make assumptions & define variables -> Create model & arrive at solution -> Analyze & revise models -> Evaluate model & interpret solutions.
-  • Statistical Reasoning 4-Step Cycle: I. Ask (Formulate statistical investigative questions) -> II. Collect & Consider data -> III. Analyze data -> IV. Interpret results.
-- Reference Repositories & Pedagogy Videos:
-  • GaDOE Inspire Mathematics Repository & Student Support Documents: https://inspire.gadoe.org/courses/Mathematics
+- Primary Framework Focus: ${mathFrameworkFocus}
+  • Mathematical Modeling Cycle: Explore real-life situation -> Gather info & define variables -> Create model & solve -> Analyze & revise -> Evaluate & validate conclusions.
+  • Statistical Reasoning Cycle: I. Ask investigative questions -> II. Collect & consider data -> III. Analyze data -> IV. Interpret results.
+- Reference Repositories & Pedagogy Videos (Consult for vertical progression & content depth):
+  • GaDOE Inspire Mathematics Repository & Student Supports: https://inspire.gadoe.org/courses/Mathematics
   • GPB Education Pedagogy & Content Knowledge Videos: https://www.gpb.org/education
 ` : "";
 
-    const promptText = `Act as an expert instructional designer and UDL 3.0 master coach aligned with CAST Universal Design for Learning (UDL 3.0) principles, IGNITE classroom management strategies, and evidence-based Accountable Talk.
+    const promptText = `Act as an expert instructional designer and UDL 3.0 master coach aligned with CAST Universal Design for Learning (UDL 3.0), IGNITE classroom management strategies, and evidence-based Accountable Talk.
 
-I am planning a 60-minute lesson for:
+I am planning a streamlined 60-minute lesson for:
 - Grade Level: ${grade}
 - Content Area: ${content}
 
-ATTACHED / UPLOADED INSTRUCTIONAL MATERIALS:
-- Before generating the lesson plan, check if I have attached or uploaded any ILPs, task sheets, reading passages, or rubrics. If none were attached, explicitly ask me if there are any uploads or attachments I would like to share before running the prompt.
+ATTACHMENT & UPLOAD CHECK (EXECUTE FIRST):
+- Before generating the lesson plan, check whether I have attached or uploaded any ILPs, student tasks, assessments, or unit progression documents. If none were attached, explicitly ask me if there are any uploads or attachments I would like to share before proceeding.
 
-GEORGIA STANDARDS ACCURACY REQUIREMENT:
-- All lesson plans MUST align strictly with current State of Georgia standards:
-  • ${ruleText}
+GEORGIA STANDARDS & STRICT PROGRESSION BOUNDARY GUARDRAIL:
+- Alignment Rule: ${ruleText}
 - Core Target Standard: ${standardText}
-- Target Learning Expectation / Subtopic (Iteration): ${expectationText}
+- Target Expectation / Subtopic: ${expectationText}
+- CRITICAL GUARDRAIL — DEPTH OVER BREADTH (NO OVER-TEACHING):
+  • Focus 100% of instructional minutes, modeling, tasks, and checks on the exact conceptual depth, vocabulary, and cognitive demand of ${shortCode}.
+  • ${boundaryText}
+  • Do NOT introduce procedures, algorithms, terminology, or concepts that belong to subsequent standards or later grade levels in the vertical progression.
 
-LEARNING TARGETS & MEASURABLE SUCCESS CRITERIA:
-- Learning Targets:
-  ${learningTargets.map(t => "• " + t).join("\n  ")}
+LEARNING TARGET & MEASURABLE SUCCESS CRITERIA:
+- Learning Target: ${learningTargetText}
 - Success Criteria:
-  ${successCriteria.map(c => "• " + c).join("\n  ")}
+  ${successCriteriaList.map(c => "• " + c).join("\n  ")}
 ${mathPromptBlock}
-OUR CLASSROOM CONTEXT & STUDENT DEMOGRAPHICS:
+CLASSROOM ROSTER & DEMOGRAPHICS:
 1. Gifted / High Academic Readiness: [${demoGifted}]
 2. Executive Functioning / ADHD / Focus Support: [${demoEF}]
 3. Multilingual / English Learners: [${demoEL}]
-4. Students with Learning Differences / Accommodations: [${demoIEP}]
+4. Students with Learning Differences / IEPs / 504s: [${demoIEP}]
 5. General Education / Benchmark Learners: [${demoGenEd}]
 6. Other Classroom Context: [${demoOther}]
 
 ACCOUNTABLE TALK INTEGRATION (${bandData.label} — ${bandData.strategy}):
-- Embed structured Accountable Talk discussion moves (pressing for evidence, linking peer contributions, revoicing, and polite disagreement) using age-appropriate stems for ${grade}:
+- Embed structured Accountable Talk discussion moves (pressing for evidence tied to ${shortCode}, linking peer contributions, revoicing, and polite disagreement) using age-appropriate stems for ${grade}:
   ${bandData.stems.join("\n  ")}
 
-Please generate a structured lesson design following the 4-STEP PLANNING WORKFLOW below:
-
-STEP 1: BARRIER & GOAL AUDIT
-- Confirm the Core Grade-Level Learning Goal, Learning Targets, and Success Criteria (ensuring cognitive rigor remains unchanged for ALL students).
-- Identify 3 potential environmental barriers in a traditional delivery of this standard (e.g., dense text barriers, fine-motor/handwriting fatigue, fixed quiet listening, lack of relevance).
-
-STEP 2: TIER 1 UDL 3.0 RAMP MENU (CAST ALIGNED)
-Provide a menu of universal options built into the environment for EVERYONE, categorized by the CAST UDL 3.0 Pillars:
-1. MULTIPLE MEANS OF ENGAGEMENT ("The Why"):
-   - Centering & Affirming Identity / Belonging
-   - Joy & Play / Low-Stakes Exploration
-   - Pacing & Executive Function
-2. MULTIPLE MEANS OF REPRESENTATION ("The What"):
-   - Authentic Diversity & Counter-Narratives
-   - Language & Cultural Ramps
-   - Multimodal Access
-3. MULTIPLE MEANS OF ACTION & EXPRESSION ("The How"):
-   - Varied Communication Modes
-   - Overcoming Biases in Assessment
-   - Accessible Systems
-
-STEP 3: GRADUAL RELEASE LESSON ARCHITECTURE & VERBATIM SCRIPT (60 MINUTES)
-Map out a 60-minute lesson flow integrating UDL 3.0 ramps, Accountable Talk, and IGNITE classroom management moves (Explicit Directions: Time/Movement/Voice/Participation, Cold Call with wait time, No Opt-Out loops, Check for Understanding, and Non-Invasive Interventions) using clean classroom segment headers:
-- Do Now (5 mins)
-- Hook (5 mins)
-- Direct Instruction (12 mins)
-- Guided Practice (16 mins)
-- Exit Ticket (15 mins - Multi-pathway choice menu)
-- Reflection (7 mins)
-
-STEP 4: MENTOR-RESIDENT IMPLEMENTATION CHECKLIST
-Provide a concise 3-question review checklist for the mentor teacher and resident to evaluate during co-planning:
-1. Standard Rigor Check
-2. Classroom Feasibility Check
-3. Roster Accommodation Check`;
+OUTPUT STRUCTURE (STREAMLINED, CRISP & ACTIONABLE — NO FILLER):
+1. STANDARD BOUNDARY & BARRIER AUDIT:
+   - Restate the Learning Target, Success Criteria, and the "Do NOT Over-Teach" vertical progression boundary for ${shortCode}.
+   - Identify 3 potential environmental barriers in a traditional lesson on ${shortCode} and the proactive UDL 3.0 universal ramps built into the environment.
+2. 60-MINUTE SCRIPTED LESSON PLAN (Use exact clean classroom headings below — NO acronym labels on headers):
+   - Do Now (5 min): Verbatim explicit directions (Time, Movement, Voice, Participation) + non-invasive intervention cues.
+   - Hook (5 min): Real-world anchor tied strictly to ${shortCode} + Cold Call with wait time.
+   - Direct Instruction (12 min): Multimodal modeling within ${shortCode} scope + Check for Understanding + verbatim No Opt-Out loop.
+   - Guided Practice (15 min): Collaborative partner/huddle practice + embedded Accountable Talk stems + mid-point Fist-to-Five CFU.
+   - Exit Ticket (15 min): 3 universal expression pathways (Written/Symbolic, Audio, Visual Model) evaluating mastery of ${shortCode} Success Criteria.
+   - Reflection (8 min): Metacognitive check against the Success Criteria + Cold Call share-out.
+3. TIER 1 DIFFERENTIATION MATRIX:
+   - Concise table covering Multilingual Learners (ELs), IEP/504/Executive Functioning, and Gifted/High Readiness (deepening rigor within ${shortCode} without accelerating into future grade-level standards).`;
 
     document.getElementById("promptOutput").value = promptText;
   }
@@ -2294,14 +2377,14 @@ Provide a concise 3-question review checklist for the mentor teacher and residen
     showToast(msg);
   }
 
-  function copyCurrentOutput() {
-    if (currentTab === "plan") {
-      const text = document.getElementById("planView").innerText;
-      copyText(text, "Lesson Plan copied to clipboard!");
-    } else {
-      const prompt = document.getElementById("promptOutput").value;
-      copyText(prompt, "AI Co-Planning Prompt copied to clipboard!");
-    }
+  function copyLessonPlan() {
+    const text = document.getElementById("planView").innerText;
+    copyText(text, "60-Minute Scripted Lesson Plan copied to clipboard!");
+  }
+
+  function copyAiPrompt() {
+    const prompt = document.getElementById("promptOutput").value;
+    copyText(prompt, "AI Co-Planning Prompt copied to clipboard!");
   }
 
   function downloadAspx() {
